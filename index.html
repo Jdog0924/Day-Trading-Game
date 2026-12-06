@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <title>Sutton Markets | Trading Simulator</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b100d;--panel:#111a14;--panel2:#162119;--line:#26352b;--muted:#8b9b8f;--text:#edf4ee;--green:#8ee0a5;--red:#ff8585;--accent:#b7edc2}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:26px 30px 48px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid #45624c;border-radius:12px;display:grid;place-items:center;color:var(--green);font-weight:800;font-size:18px;background:#17251a}.brand-name{font-size:16px;font-weight:700;letter-spacing:.02em}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+    .sim-tag{border:1px solid #3b5942;color:var(--green);border-radius:99px;padding:6px 11px;font-size:11px;letter-spacing:.09em;text-transform:uppercase}
+    .welcome{margin:0 0 20px}.eyebrow{color:var(--green);font-size:11px;text-transform:uppercase;letter-spacing:.14em;font-weight:700}.welcome h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:5px 0}.welcome p{color:var(--muted);margin:0}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:15px}.stat{padding:17px 18px}.stat-label{color:var(--muted);font-size:12px}.stat-value{font-size:24px;font-weight:650;letter-spacing:-.035em;margin-top:5px}.stat-note{font-size:11px;color:var(--muted);margin-top:2px}
+    .positive{color:var(--green)!important}.negative{color:var(--red)!important}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:15px;align-items:start}.main-col,.side-col{display:grid;gap:15px}.panel{padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.panel h2{font-size:14px;margin:0;font-weight:650}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}
+    .chart-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.selected-name{font-size:19px;font-weight:700}.selected-symbol{color:var(--muted);font-size:12px;margin-left:7px}.selected-price{font-size:25px;font-weight:700;letter-spacing:-.04em;margin-top:5px}.change{font-size:12px;margin-top:2px}.range{display:flex;gap:5px}.range button{border:1px solid transparent;background:transparent;color:var(--muted);padding:5px 9px;border-radius:7px;font-size:11px}.range button.active{background:var(--panel2);border-color:var(--line);color:var(--text)}
+    canvas{width:100%;height:220px;display:block;margin-top:16px}.chart-foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:8px;color:var(--muted);font-size:11px}
+    .watchlist{display:grid;gap:3px}.stock{width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:10px 9px;border-radius:9px;display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center}.stock:hover,.stock.selected{background:var(--panel2)}.stock-name{font-weight:600;font-size:13px}.stock-company{font-size:11px;color:var(--muted)}.stock-price{text-align:right;font-variant-numeric:tabular-nums}.stock-change{font-size:11px;text-align:right;min-width:58px}
+    .trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:6px}.field label{font-size:11px;color:var(--muted)}.field input{width:100%;background:#0c130e;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text);outline:none}.field input:focus{border-color:#638d6c}.trade-toggle{display:grid;grid-template-columns:1fr 1fr;background:#0c130e;border:1px solid var(--line);padding:3px;border-radius:9px;margin-bottom:13px}.trade-toggle button{border:0;background:transparent;color:var(--muted);padding:8px;border-radius:6px}.trade-toggle button.active.buy{background:#1d3825;color:var(--green)}.trade-toggle button.active.sell{background:#3b2020;color:var(--red)}
+    .estimate{display:flex;justify-content:space-between;padding:11px 0;color:var(--muted);font-size:12px}.estimate strong{color:var(--text);font-weight:600}.primary{width:100%;border:0;border-radius:9px;background:var(--accent);color:#102015;font-weight:750;padding:11px}.primary:hover{filter:brightness(1.06)}.primary.sell-action{background:#f2a0a0;color:#2a1010}.message{min-height:18px;font-size:11px;color:var(--muted);margin-top:8px}.message.error{color:var(--red)}.message.success{color:var(--green)}
+    .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:right;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:9px 8px;border-bottom:1px solid var(--line)}td{text-align:right;padding:11px 8px;border-bottom:1px solid #202d24;font-size:12px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:12px}
+    .activity{display:grid;gap:0}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.activity-row:last-child{border:0}.activity-title{font-weight:600}.activity-meta{color:var(--muted);font-size:11px}.reset{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:7px;font-size:11px}.reset:hover{color:var(--text);border-color:#526b58}
+    footer{margin-top:22px;color:var(--muted);font-size:11px;text-align:center}.disclaimer{border:1px solid #51442a;background:#211d13;color:#c9b98e;padding:10px 13px;border-radius:9px;font-size:11px;margin-top:15px}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.side-col{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:580px){.shell{padding:18px 14px 32px}header{margin-bottom:22px}.side-col{grid-template-columns:1fr}.stat{padding:14px}.stat-value{font-size:21px}.panel{padding:14px}.chart-top{display:block}.range{margin-top:12px}canvas{height:185px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="mark">S</div><div><div class="brand-name">SUTTON MARKETS</div><div class="brand-sub">Practice the market</div></div></div>
+    <div class="sim-tag">● Simulation mode</div>
+  </header>
+  <section class="welcome"><div class="eyebrow">Your trading desk</div><h1>Make your next move.</h1><p>Build a strategy, place trades, and learn from every decision.</p></section>
+  <section class="stats">
+    <div class="stat"><div class="stat-label">Portfolio value</div><div class="stat-value" id="portfolioValue">$100,000.00</div><div class="stat-note">Cash + open positions</div></div>
+    <div class="stat"><div class="stat-label">Today's return</div><div class="stat-value" id="dailyReturn">$0.00</div><div class="stat-note" id="dailyPercent">0.00% today</div></div>
+    <div class="stat"><div class="stat-label">Buying power</div><div class="stat-value" id="buyingPower">$100,000.00</div><div class="stat-note">Available virtual cash</div></div>
+    <div class="stat"><div class="stat-label">Total return</div><div class="stat-value" id="totalReturn">$0.00</div><div class="stat-note" id="totalPercent">0.00% since start</div></div>
+  </section>
+  <div class="layout">
+    <main class="main-col">
+      <section class="panel">
+        <div class="panel-head"><h2>Market overview</h2><span class="tiny" id="marketStatus">Simulated prices · updating</span></div>
+        <div class="chart-top"><div><div><span class="selected-name" id="selectedName">Apple</span><span class="selected-symbol" id="selectedSymbol">AAPL</span></div><div class="selected-price" id="selectedPrice">$0.00</div><div class="change" id="selectedChange">+0.00 (0.00%)</div></div><div class="range"><button class="active" data-range="1D">1D</button><button data-range="1W">1W</button><button data-range="1M">1M</button></div></div>
+        <canvas id="priceChart" aria-label="Simulated price chart"></canvas>
+        <div class="chart-foot"><span>Illustrative price history</span><span id="chartHighLow">High -- · Low --</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Your positions</h2><span class="tiny" id="positionCount">0 holdings</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Shares</th><th>Avg. cost</th><th>Price</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody id="positions"><tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Recent activity</h2><span class="tiny">Latest trades</span></div><div class="activity" id="activity"><div class="empty">Your completed trades will appear here.</div></div>
+      </section>
+    </main>
+    <aside class="side-col">
+      <section class="panel"><div class="panel-head"><h2>Watchlist</h2><span class="tiny">Select an asset</span></div><div class="watchlist" id="watchlist"></div></section>
+      <section class="panel">
+        <div class="panel-head"><h2>Place an order</h2><span class="tiny" id="orderSymbol">AAPL</span></div>
+        <div class="trade-toggle"><button class="active buy" id="buyTab" type="button">Buy</button><button id="sellTab" type="button">Sell</button></div>
+        <div class="field"><label for="shares">Quantity (whole shares)</label><input id="shares" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+        <div class="estimate"><span>Estimated order value</span><strong id="orderEstimate">$0.00</strong></div>
+        <div class="estimate"><span>Available cash</span><strong id="cashAvailable">$100,000.00</strong></div>
+        <button class="primary" id="submitOrder" type="button">Buy AAPL</button><div class="message" id="orderMessage" role="status" aria-live="polite"></div>
+      </section>
+      <section class="panel"><div class="panel-head"><h2>Account</h2><button class="reset" id="resetAccount" type="button">Reset account</button></div><div class="estimate"><span>Starting balance</span><strong>$100,000.00</strong></div><div class="estimate"><span>Cash balance</span><strong id="accountCash">$100,000.00</strong></div><div class="tiny">Your account is saved in this browser. Resetting clears positions and trade history.</div></section>
+    </aside>
+  </div>
+  <div class="disclaimer">Educational simulation only. Prices and trades are fictional and do not represent live market data. No real money is involved. This is not investment advice.</div>
+  <footer>Sutton Markets · A practice environment for learning how markets work</footer>
+</div>
+<script>
+(() => {
+  const STARTING_CASH = 100000;
+  const STORAGE_KEY = "sutton-markets-v1";
+  const assets = {
+    AAPL:{name:"Apple",price:242.80,vol:.0018}, MSFT:{name:"Microsoft",price:487.20,vol:.0016},
+    NVDA:{name:"NVIDIA",price:184.60,vol:.0032}, TSLA:{name:"Tesla",price:452.10,vol:.0042},
+    AMZN:{name:"Amazon",price:229.40,vol:.0022}, GOOGL:{name:"Alphabet",price:316.70,vol:.0020},
+    META:{name:"Meta Platforms",price:668.30,vol:.0025}, JPM:{name:"JPMorgan Chase",price:312.50,vol:.0015}
+  };
+  const $ = id => document.getElementById(id);
+  const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
+  const signed = n => (n >= 0 ? "+" : "−") + money(Math.abs(n));
+  const pct = n => (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+  const initialPrices = Object.fromEntries(Object.entries(assets).map(([s,a])=>[s,a.price]));
+  let state = loadState();
+  let selected = "AAPL", side = "buy", range = "1D";
+  let history = Object.fromEntries(Object.keys(assets).map(s=>[s,Array.from({length:48},(_,i)=>initialPrices[s]*(1+Math.sin(i/5)*.003+(Math.random()-.5)*.002))]));
+  function loadState(){
+    try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Number.isFinite(saved.cash) && saved.positions && Array.isArray(saved.trades)) return saved; } catch(e){}
+    return {cash:STARTING_CASH,positions:{},trades:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};
+  }
+  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){$("orderMessage").textContent="Could not save locally. Check browser storage settings.";}}
+  function positionValue(){return Object.entries(state.positions).reduce((sum,[s,p])=>sum+p.shares*assets[s].price,0);}
+  function portfolio(){return state.cash+positionValue();}
+  function setTone(el,value){el.classList.toggle("positive",value>=0);el.classList.toggle("negative",value<0);}
+  function renderStats(){
+    const value=portfolio(), total=value-state.startValue, daily=value-state.dayStartValue;
+    $("portfolioValue").textContent=money(value);$("buyingPower").textContent=money(state.cash);$("cashAvailable").textContent=money(state.cash);$("accountCash").textContent=money(state.cash);
+    $("dailyReturn").textContent=signed(daily);setTone($("dailyReturn"),daily);$("dailyPercent").textContent=pct(daily/state.dayStartValue*100)+" today";
+    $("totalReturn").textContent=signed(total);setTone($("totalReturn"),total);$("totalPercent").textContent=pct(total/state.startValue*100)+" since start";
+  }
+  function renderWatchlist(){
+    $("watchlist").innerHTML=Object.entries(assets).map(([s,a])=>{const change=(a.price-initialPrices[s])/initialPrices[s]*100;return '<button class="stock '+(s===selected?'selected':'')+'" data-symbol="'+s+'"><span><span class="stock-name">'+s+'</span><br><span class="stock-company">'+a.name+'</span></span><span class="stock-price">'+money(a.price)+'</span><span class="stock-change '+(change>=0?'positive':'negative')+'">'+pct(change)+'</span></button>';}).join("");
+  }
+  function renderPositions(){
+    const rows=Object.entries(state.positions).filter(([,p])=>p.shares>0);
+    $("positionCount").textContent=rows.length+" holding"+(rows.length===1?"":"s");
+    $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+money(p.avgCost)+'</td><td>'+money(price)+'</td><td>'+money(val)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
+  }
+  function renderActivity(){
+    $("activity").innerHTML=state.trades.length?state.trades.slice(0,8).map(t=>'<div class="activity-row"><div><div class="activity-title '+(t.side==="BUY"?"positive":"negative")+'">'+t.side+" "+t.shares+" "+t.symbol+'</div><div class="activity-meta">'+new Date(t.time).toLocaleString()+" · "+money(t.price)+" per share</div></div><strong>'+money(t.shares*t.price)+'</strong></div>').join(""):'<div class="empty">Your completed trades will appear here.</div>';
+  }
+  function renderSelected(){
+    const a=assets[selected],h=history[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
+    $("selectedName").textContent=a.name;$("selectedSymbol").textContent=selected;$("selectedPrice").textContent=money(a.price);
+    $("selectedChange").textContent=pct(change)+" from starting price";setTone($("selectedChange"),change);
+    $("orderSymbol").textContent=selected;renderOrder();drawChart();
+  }
+  function renderOrder(){
+    const qty=Math.max(0,Number($("shares").value)||0);
+    $("orderEstimate").textContent=money(qty*assets[selected].price);
+    $("submitOrder").textContent=(side==="buy"?"Buy ":"Sell ")+selected;
+    $("submitOrder").classList.toggle("sell-action",side==="sell");
+    $("buyTab").classList.toggle("active",side==="buy");$("buyTab").classList.toggle("buy",side==="buy");
+    $("sellTab").classList.toggle("active",side==="sell");$("sellTab").classList.toggle("sell",side==="sell");
+  }
+  function drawChart(){
+    const canvas=$("priceChart"),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    if(!rect.width)return;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+    const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);const w=rect.width,h=rect.height,pad=12;
+    const data=history[selected].slice(range==="1D"?-48:range==="1W"?-36:-48);
+    const min=Math.min(...data),max=Math.max(...data),span=max-min||1;
+    const y=v=>h-pad-((v-min)/span)*(h-pad*2),x=i=>pad+i/(data.length-1)*(w-pad*2);
+    ctx.strokeStyle="#26352b";ctx.lineWidth=1;for(let i=0;i<4;i++){const yy=pad+i*(h-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(w-pad,yy);ctx.stroke();}
+    const up=data[data.length-1]>=data[0],stroke=up?"#8ee0a5":"#ff8585";
+    ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();
+    ctx.lineTo(x(data.length-1),h-pad);ctx.lineTo(x(0),h-pad);ctx.closePath();const grad=ctx.createLinearGradient(0,pad,0,h);grad.addColorStop(0,up?"rgba(142,224,165,.18)":"rgba(255,133,133,.16)");grad.addColorStop(1,"rgba(10,16,12,0)");ctx.fillStyle=grad;ctx.fill();
+    $("chartHighLow").textContent="High "+money(max)+" · Low "+money(min);
+  }
+  function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderSelected();}
+  function trade(){
+    const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage");
+    msg.className="message";msg.textContent="";
+    if(!Number.isInteger(qty)||qty<=0){msg.textContent="Enter a whole-share quantity greater than zero.";msg.classList.add("error");return;}
+    const total=qty*price,p=state.positions[selected]||{shares:0,avgCost:0};
+    if(side==="buy"){
+      if(total>state.cash){msg.textContent="Not enough virtual cash for this order.";msg.classList.add("error");return;}
+      p.avgCost=(p.avgCost*p.shares+total)/(p.shares+qty);p.shares+=qty;state.positions[selected]=p;state.cash-=total;
+    }else{
+      if(qty>p.shares){msg.textContent="You do not own enough shares to sell.";msg.classList.add("error");return;}
+      p.shares-=qty;state.cash+=total;if(p.shares===0)delete state.positions[selected];else state.positions[selected]=p;
+    }
+    state.trades.unshift({symbol:selected,side:side.toUpperCase(),shares:qty,price,time:new Date().toISOString()});
+    save();render();msg.textContent=side==="buy"?"Buy order filled in simulation.":"Sell order filled in simulation.";msg.classList.add("success");
+  }
+  $("watchlist").addEventListener("click",e=>{const b=e.target.closest("[data-symbol]");if(!b)return;selected=b.dataset.symbol;render();});
+  $("shares").addEventListener("input",renderOrder);
+  $("buyTab").addEventListener("click",()=>{side="buy";renderOrder();});
+  $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
+  $("submitOrder").addEventListener("click",trade);
+  document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
+  $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
+  window.addEventListener("resize",drawChart);
+  setInterval(()=>{for(const [s,a] of Object.entries(assets)){const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}renderStats();renderWatchlist();renderPositions();renderSelected();},2500);
+  render();
+})();
+</script>
+</body>
+</html>
