@@ -119,7 +119,7 @@
     $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+money(p.avgCost)+'</td><td>'+money(price)+'</td><td>'+money(val)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
   }
   function renderActivity(){
-    $("activity").innerHTML=state.trades.length?state.trades.slice(0,8).map(t=>'<div class="activity-row"><div><div class="activity-title '+(t.side==="BUY"?"positive":"negative")+'">'+t.side+" "+t.shares+" "+t.symbol+'</div><div class="activity-meta">'+new Date(t.time).toLocaleString()+" · "+money(t.price)+" per share</div></div><strong>'+money(t.shares*t.price)+'</strong></div>').join(""):'<div class="empty">Your completed trades will appear here.</div>';
+    $("activity").innerHTML=state.trades.length?state.trades.slice(0,8).map(t=>`<div class="activity-row"><div><div class="activity-title ${t.side==="BUY"?"positive":"negative"}">${t.side} ${t.shares} ${t.symbol}</div><div class="activity-meta">${new Date(t.time).toLocaleString()} · ${money(t.price)} per share · ${t.orderType||"MARKET"}</div></div><strong>${money(t.shares*t.price)}</strong></div>`).join(""):'<div class="empty">Your completed trades will appear here.</div>';
   }
   function renderSelected(){
     const a=assets[selected],h=history[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
