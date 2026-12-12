@@ -20,6 +20,7 @@
     .trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:6px}.field label{font-size:11px;color:var(--muted)}.field input{width:100%;background:#0c130e;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text);outline:none}.field input:focus{border-color:#638d6c}.trade-toggle{display:grid;grid-template-columns:1fr 1fr;background:#0c130e;border:1px solid var(--line);padding:3px;border-radius:9px;margin-bottom:13px}.trade-toggle button{border:0;background:transparent;color:var(--muted);padding:8px;border-radius:6px}.trade-toggle button.active.buy{background:#1d3825;color:var(--green)}.trade-toggle button.active.sell{background:#3b2020;color:var(--red)}
     .estimate{display:flex;justify-content:space-between;padding:11px 0;color:var(--muted);font-size:12px}.estimate strong{color:var(--text);font-weight:600}.primary{width:100%;border:0;border-radius:9px;background:var(--accent);color:#102015;font-weight:750;padding:11px}.primary:hover{filter:brightness(1.06)}.primary.sell-action{background:#f2a0a0;color:#2a1010}.message{min-height:18px;font-size:11px;color:var(--muted);margin-top:8px}.message.error{color:var(--red)}.message.success{color:var(--green)}
     .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:right;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:9px 8px;border-bottom:1px solid var(--line)}td{text-align:right;padding:11px 8px;border-bottom:1px solid #202d24;font-size:12px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:12px}
+    .order-type-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.order-type-row select,.order-type-row input{width:100%;background:#0c130e;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text)}.pending-order{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.pending-order:last-child{border:0}.cancel-order{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:4px 7px;font-size:10px}.cancel-order:hover{color:var(--red);border-color:var(--red)}
     .activity{display:grid;gap:0}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.activity-row:last-child{border:0}.activity-title{font-weight:600}.activity-meta{color:var(--muted);font-size:11px}.reset{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:7px;font-size:11px}.reset:hover{color:var(--text);border-color:#526b58}
     footer{margin-top:22px;color:var(--muted);font-size:11px;text-align:center}.disclaimer{border:1px solid #51442a;background:#211d13;color:#c9b98e;padding:10px 13px;border-radius:9px;font-size:11px;margin-top:15px}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.side-col{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
@@ -60,11 +61,13 @@
       <section class="panel">
         <div class="panel-head"><h2>Place an order</h2><span class="tiny" id="orderSymbol">AAPL</span></div>
         <div class="trade-toggle"><button class="active buy" id="buyTab" type="button">Buy</button><button id="sellTab" type="button">Sell</button></div>
+        <div class="order-type-row"><div class="field"><label for="orderType">Order type</label><select id="orderType"><option value="market">Market</option><option value="limit">Limit</option></select></div><div class="field" id="limitPriceField" hidden><label for="limitPrice">Limit price ($)</label><input id="limitPrice" type="number" min="0.01" step="0.01" placeholder="Enter price"></div></div>
         <div class="field"><label for="shares">Quantity (whole shares)</label><input id="shares" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
         <div class="estimate"><span>Estimated order value</span><strong id="orderEstimate">$0.00</strong></div>
         <div class="estimate"><span>Available cash</span><strong id="cashAvailable">$100,000.00</strong></div>
         <button class="primary" id="submitOrder" type="button">Buy AAPL</button><div class="message" id="orderMessage" role="status" aria-live="polite"></div>
       </section>
+      <section class="panel"><div class="panel-head"><h2>Open orders</h2><span class="tiny" id="pendingCount">0 pending</span></div><div id="pendingOrders"><div class="empty">No pending orders.</div></div></section>
       <section class="panel"><div class="panel-head"><h2>Account</h2><button class="reset" id="resetAccount" type="button">Reset account</button></div><div class="estimate"><span>Starting balance</span><strong>$100,000.00</strong></div><div class="estimate"><span>Cash balance</span><strong id="accountCash">$100,000.00</strong></div><div class="tiny">Your account is saved in this browser. Resetting clears positions and trade history.</div></section>
     </aside>
   </div>
@@ -90,16 +93,20 @@
   let selected = "AAPL", side = "buy", range = "1D";
   let history = Object.fromEntries(Object.keys(assets).map(s=>[s,Array.from({length:48},(_,i)=>initialPrices[s]*(1+Math.sin(i/5)*.003+(Math.random()-.5)*.002))]));
   function loadState(){
-    try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Number.isFinite(saved.cash) && saved.positions && Array.isArray(saved.trades)) return saved; } catch(e){}
-    return {cash:STARTING_CASH,positions:{},trades:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};
+    try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Number.isFinite(saved.cash) && saved.positions && Array.isArray(saved.trades)){saved.pendingOrders=Array.isArray(saved.pendingOrders)?saved.pendingOrders:[];return saved;} } catch(e){}
+    return {cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};
   }
   function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){$("orderMessage").textContent="Could not save locally. Check browser storage settings.";}}
+  function reservedCash(){return state.pendingOrders.filter(o=>o.side==="buy").reduce((sum,o)=>sum+o.shares*o.limitPrice,0);}
+  function reservedShares(symbol){return state.pendingOrders.filter(o=>o.side==="sell"&&o.symbol===symbol).reduce((sum,o)=>sum+o.shares,0);}
+  function availableCash(){return Math.max(0,state.cash-reservedCash());}
+  function availableShares(symbol){return Math.max(0,(state.positions[symbol]?.shares||0)-reservedShares(symbol));}
   function positionValue(){return Object.entries(state.positions).reduce((sum,[s,p])=>sum+p.shares*assets[s].price,0);}
   function portfolio(){return state.cash+positionValue();}
   function setTone(el,value){el.classList.toggle("positive",value>=0);el.classList.toggle("negative",value<0);}
   function renderStats(){
     const value=portfolio(), total=value-state.startValue, daily=value-state.dayStartValue;
-    $("portfolioValue").textContent=money(value);$("buyingPower").textContent=money(state.cash);$("cashAvailable").textContent=money(state.cash);$("accountCash").textContent=money(state.cash);
+    $("portfolioValue").textContent=money(value);$("buyingPower").textContent=money(availableCash());$("cashAvailable").textContent=money(availableCash());$("accountCash").textContent=money(state.cash);
     $("dailyReturn").textContent=signed(daily);setTone($("dailyReturn"),daily);$("dailyPercent").textContent=pct(daily/state.dayStartValue*100)+" today";
     $("totalReturn").textContent=signed(total);setTone($("totalReturn"),total);$("totalPercent").textContent=pct(total/state.startValue*100)+" since start";
   }
@@ -122,7 +129,8 @@
   }
   function renderOrder(){
     const qty=Math.max(0,Number($("shares").value)||0);
-    $("orderEstimate").textContent=money(qty*assets[selected].price);
+    const isLimit=$("orderType").value==="limit",limit=Number($("limitPrice").value);$("limitPriceField").hidden=!isLimit;
+    $("orderEstimate").textContent=money(qty*(isLimit&&Number.isFinite(limit)&&limit>0?limit:assets[selected].price));
     $("submitOrder").textContent=(side==="buy"?"Buy ":"Sell ")+selected;
     $("submitOrder").classList.toggle("sell-action",side==="sell");
     $("buyTab").classList.toggle("active",side==="buy");$("buyTab").classList.toggle("buy",side==="buy");
@@ -141,31 +149,60 @@
     ctx.lineTo(x(data.length-1),h-pad);ctx.lineTo(x(0),h-pad);ctx.closePath();const grad=ctx.createLinearGradient(0,pad,0,h);grad.addColorStop(0,up?"rgba(142,224,165,.18)":"rgba(255,133,133,.16)");grad.addColorStop(1,"rgba(10,16,12,0)");ctx.fillStyle=grad;ctx.fill();
     $("chartHighLow").textContent="High "+money(max)+" · Low "+money(min);
   }
-  function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderSelected();}
+  function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
+  function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderPendingOrders();renderSelected();}
   function trade(){
-    const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage");
+    const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage"),type=$("orderType").value;
     msg.className="message";msg.textContent="";
     if(!Number.isInteger(qty)||qty<=0){msg.textContent="Enter a whole-share quantity greater than zero.";msg.classList.add("error");return;}
+    if(type==="limit"){
+      const limit=Number($("limitPrice").value);
+      if(!Number.isFinite(limit)||limit<=0){msg.textContent="Enter a valid limit price above zero.";msg.classList.add("error");return;}
+      if(side==="buy"&&qty*limit>availableCash()){msg.textContent="Not enough unreserved virtual cash for this limit order.";msg.classList.add("error");return;}
+      if(side==="sell"&&qty>availableShares(selected)){msg.textContent="You do not have enough unreserved shares for this limit order.";msg.classList.add("error");return;}
+      state.pendingOrders.unshift({id:String(Date.now())+"-"+Math.random().toString(36).slice(2,7),symbol:selected,side,shares:qty,limitPrice:Math.round(limit*100)/100,createdAt:new Date().toISOString()});
+      save();render();msg.textContent="Limit order placed. It will fill only if the simulated price reaches your limit.";msg.classList.add("success");return;
+    }
     const total=qty*price,p=state.positions[selected]||{shares:0,avgCost:0};
     if(side==="buy"){
-      if(total>state.cash){msg.textContent="Not enough virtual cash for this order.";msg.classList.add("error");return;}
+      if(total>availableCash()){msg.textContent="Not enough unreserved virtual cash for this order.";msg.classList.add("error");return;}
       p.avgCost=(p.avgCost*p.shares+total)/(p.shares+qty);p.shares+=qty;state.positions[selected]=p;state.cash-=total;
     }else{
-      if(qty>p.shares){msg.textContent="You do not own enough shares to sell.";msg.classList.add("error");return;}
+      if(qty>availableShares(selected)){msg.textContent="You do not own enough unreserved shares to sell.";msg.classList.add("error");return;}
       p.shares-=qty;state.cash+=total;if(p.shares===0)delete state.positions[selected];else state.positions[selected]=p;
     }
-    state.trades.unshift({symbol:selected,side:side.toUpperCase(),shares:qty,price,time:new Date().toISOString()});
-    save();render();msg.textContent=side==="buy"?"Buy order filled in simulation.":"Sell order filled in simulation.";msg.classList.add("success");
+    state.trades.unshift({symbol:selected,side:side.toUpperCase(),shares:qty,price,time:new Date().toISOString(),orderType:"MARKET"});
+    save();render();msg.textContent=side==="buy"?"Market buy filled in simulation.":"Market sell filled in simulation.";msg.classList.add("success");
+  }
+  function processLimitOrders(){
+    let changed=false;
+    state.pendingOrders=state.pendingOrders.filter(order=>{
+      const price=assets[order.symbol]?.price;if(!Number.isFinite(price))return true;
+      const fills=order.side==="buy"?price<=order.limitPrice:price>=order.limitPrice;
+      if(!fills)return true;
+      const total=order.shares*price,p=state.positions[order.symbol]||{shares:0,avgCost:0};
+      if(order.side==="buy"){
+        p.avgCost=(p.avgCost*p.shares+total)/(p.shares+order.shares);p.shares+=order.shares;state.positions[order.symbol]=p;state.cash-=total;
+      }else{
+        if(order.shares>p.shares)return true;
+        p.shares-=order.shares;state.cash+=total;if(p.shares===0)delete state.positions[order.symbol];else state.positions[order.symbol]=p;
+      }
+      state.trades.unshift({symbol:order.symbol,side:order.side.toUpperCase(),shares:order.shares,price,time:new Date().toISOString(),orderType:"LIMIT"});
+      changed=true;return false;
+    });
+    if(changed)save();
   }
   $("watchlist").addEventListener("click",e=>{const b=e.target.closest("[data-symbol]");if(!b)return;selected=b.dataset.symbol;render();});
   $("shares").addEventListener("input",renderOrder);
+  $("orderType").addEventListener("change",renderOrder);$("limitPrice").addEventListener("input",renderOrder);
+  $("pendingOrders").addEventListener("click",e=>{const b=e.target.closest("[data-cancel-order]");if(!b)return;state.pendingOrders=state.pendingOrders.filter(o=>o.id!==b.dataset.cancelOrder);save();render();});
   $("buyTab").addEventListener("click",()=>{side="buy";renderOrder();});
   $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
   $("submitOrder").addEventListener("click",trade);
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
-  $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
+  $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
-  setInterval(()=>{for(const [s,a] of Object.entries(assets)){const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}renderStats();renderWatchlist();renderPositions();renderSelected();},2500);
+  setInterval(()=>{for(const [s,a] of Object.entries(assets)){const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();},2500);
   render();
 })();
 </script>
