@@ -7,7 +7,11 @@ A browser-based day trading simulator built as a learning and portfolio project.
 - $100,000 starting virtual balance
 - Simulated stock prices that update during a session
 - Watchlist with eight fictionalized, illustrative price feeds for well-known ticker symbols
-- Buy and sell orders using whole shares
+- Whole-share market buy and sell orders
+- Limit buy and sell orders that wait for the simulated price to reach the user's limit
+- Reserved buying power and shares to prevent pending orders from being double-spent or double-sold
+- Pending-order review and cancellation
+- Automatic simulated limit fills, recorded in recent trade history
 - Cash, buying power, portfolio value, and return tracking
 - Average cost basis and unrealized profit/loss for open positions
 - Recent trade history
@@ -31,6 +35,6 @@ This is an educational simulation. Market prices are generated locally and are n
 ## Roadmap
 
 - Add richer market sessions and historical chart ranges
-- Add order types and risk controls
+- Add stop orders and additional risk controls
 - Add learning challenges and performance analytics
 - Add optional live market data through a properly configured data provider
