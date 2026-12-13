@@ -15,6 +15,7 @@ A browser-based day trading simulator built as a learning and portfolio project.
 - Cash, buying power, portfolio value, and return tracking
 - Average cost basis and unrealized profit/loss for open positions
 - Recent trade history
+- One-click CSV export of the full completed trade history, including order type and execution totals
 - Local browser save state, including positions and trade history
 - Responsive layout for desktop and mobile
 - Resettable virtual account
