@@ -53,7 +53,7 @@
         <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Shares</th><th>Avg. cost</th><th>Price</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody id="positions"><tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-head"><h2>Recent activity</h2><span class="tiny">Latest trades</span></div><div class="activity" id="activity"><div class="empty">Your completed trades will appear here.</div></div>
+        <div class="panel-head"><h2>Recent activity</h2><div style="display:flex;align-items:center;gap:10px"><span class="tiny">Latest trades</span><button class="reset" id="exportTrades" type="button">Export CSV</button></div></div><div class="activity" id="activity"><div class="empty">Your completed trades will appear here.</div></div>
       </section>
     </main>
     <aside class="side-col">
@@ -120,6 +120,17 @@
   }
   function renderActivity(){
     $("activity").innerHTML=state.trades.length?state.trades.slice(0,8).map(t=>`<div class="activity-row"><div><div class="activity-title ${t.side==="BUY"?"positive":"negative"}">${t.side} ${t.shares} ${t.symbol}</div><div class="activity-meta">${new Date(t.time).toLocaleString()} · ${money(t.price)} per share · ${t.orderType||"MARKET"}</div></div><strong>${money(t.shares*t.price)}</strong></div>`).join(""):'<div class="empty">Your completed trades will appear here.</div>';
+  }
+  function exportTrades(){
+    const headers=["Date","Time","Symbol","Side","Shares","Price","Total","Order Type"];
+    const rows=state.trades.map(t=>[new Date(t.time).toLocaleDateString("en-US"),new Date(t.time).toLocaleTimeString("en-US"),t.symbol,t.side,t.shares,Number(t.price).toFixed(2),(Number(t.shares)*Number(t.price)).toFixed(2),t.orderType||"MARKET"]);
+    const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+    const csv=[headers,...rows].map(row=>row.map(quote).join(",")).join("\\r\\n");
+    const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="sutton-markets-trade-history.csv";
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function renderSelected(){
     const a=assets[selected],h=history[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
@@ -198,7 +209,7 @@
   $("pendingOrders").addEventListener("click",e=>{const b=e.target.closest("[data-cancel-order]");if(!b)return;state.pendingOrders=state.pendingOrders.filter(o=>o.id!==b.dataset.cancelOrder);save();render();});
   $("buyTab").addEventListener("click",()=>{side="buy";renderOrder();});
   $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
-  $("submitOrder").addEventListener("click",trade);
+  $("submitOrder").addEventListener("click",trade);\n  $("exportTrades").addEventListener("click",exportTrades);
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
   $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
