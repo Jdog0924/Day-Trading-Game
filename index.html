@@ -263,7 +263,8 @@
   $("pendingOrders").addEventListener("click",e=>{const b=e.target.closest("[data-cancel-order]");if(!b)return;state.pendingOrders=state.pendingOrders.filter(o=>o.id!==b.dataset.cancelOrder);save();render();});
   $("buyTab").addEventListener("click",()=>{side="buy";renderOrder();});
   $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
-  $("submitOrder").addEventListener("click",trade);\n  $("exportTrades").addEventListener("click",exportTrades);
+  $("submitOrder").addEventListener("click",trade);
+  $("exportTrades").addEventListener("click",exportTrades);
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
   $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
