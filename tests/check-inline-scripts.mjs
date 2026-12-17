@@ -15,16 +15,16 @@ if (inlineScripts.length === 0) {
 const tempDirectory = mkdtempSync(join(tmpdir(), "inline-script-check-"));
 try {
   inlineScripts.forEach((source, index) => {
-    const file = join(tempDirectory, \`inline-\${index + 1}.js\`);
+    const file = join(tempDirectory, "inline-" + (index + 1) + ".js");
     writeFileSync(file, source, "utf8");
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     if (result.status !== 0) {
       throw new Error(
-        \`Inline script \${index + 1} failed Node syntax validation.\n\${result.stderr || result.stdout}\`,
+        "Inline script " + (index + 1) + " failed Node syntax validation.\n" + (result.stderr || result.stdout),
       );
     }
   });
-  console.log(\`Validated JavaScript syntax in \${inlineScripts.length} inline script(s).\`);
+  console.log("Validated JavaScript syntax in " + inlineScripts.length + " inline script(s).");
 } finally {
   rmSync(tempDirectory, { recursive: true, force: true });
 }
