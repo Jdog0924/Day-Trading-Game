@@ -11,14 +11,13 @@ Do not publish exploit details in a public issue. Use GitHub's private vulnerabi
 ## Initial review findings
 
 - The inspected application stores the simulated account in `localStorage`. A visitor can edit that data in their own browser, so balances, positions, and trade history are not trustworthy records.
-- Order validation currently rejects non-positive and fractional share quantities in the UI logic. Preserve server-side validation if a backend is ever added; browser validation alone is not a security boundary.
-- CSV export quotes fields but should also neutralize spreadsheet formula prefixes in untrusted text fields before opening the export in spreadsheet software.
+- Order validation rejects non-positive and fractional share quantities in the UI logic. Preserve server-side validation if a backend is ever added; browser validation alone is not a security boundary.
+- This branch validates restored local state, discards malformed or inconsistent pending orders, and neutralizes spreadsheet formula prefixes in untrusted CSV text columns. Keep the export protection in place if new text columns are added.
 - There is no real payment, brokerage, account, or admin service in the inspected implementation. Do not describe this prototype as handling real funds or live market orders.
 
 ## Required controls before expanding scope
 
-- Validate and normalize restored local state to avoid crashes from malformed or tampered browser data.
-- Neutralize CSV formula injection for every exported text cell.
+- Continue to validate and normalize restored local state to avoid crashes from malformed or tampered browser data.
 - If accounts or real trading are ever introduced, move balances, prices, order validation, authorization, and execution to a trusted backend. Never trust a client-supplied price, quantity, role, or payment status.
 - Add idempotency, audit logs, fraud controls, and independent financial/legal review before any real-money functionality.
 
