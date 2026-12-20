@@ -36,7 +36,7 @@ const favicon = readFileSync(new URL("../favicon.svg", import.meta.url), "utf8")
 if (!html.includes('property="og:image"') || !html.includes('summary_large_image')) fail("Missing large social preview metadata.");
 if (!html.includes('rel="icon"')) fail("Missing favicon link.");
 if (!html.includes(":focus-visible") || !html.includes("prefers-reduced-motion")) fail("Missing keyboard focus or reduced-motion support.");
-if (/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/i.test(html)) fail("Do not load remote Google Fonts.");
+if (/fonts\.googleapis\\.com|fonts\.gstatic\\.com/i.test(html)) fail("Do not load remote Google Fonts.");
 if (!/<svg[^>]+width="1200"[^>]+height="630"/.test(preview)) fail("Social preview must be 1200 by 630.");
 if (!favicon.includes("<svg")) fail("Favicon SVG is missing.");
 if (!Array.isArray(vercel.headers) || !vercel.headers.length) fail("Vercel security headers are missing.");
