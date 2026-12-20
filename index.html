@@ -4,11 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101713">
+  <meta name="description" content="Practice stock trading in a browser-based market simulator. Learn how orders, positions, and portfolio performance work with virtual funds, not real trades.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sutton Markets | Trading Simulator">
+  <meta property="og:description" content="Practice the market with virtual funds in a browser-based trading simulator.">
+  <meta name="twitter:card" content="summary_large_image">\n  <meta property="og:image" content="https://day-trading-game.vercel.app/social-preview.svg">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta name="twitter:image" content="https://day-trading-game.vercel.app/social-preview.svg">\n  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <title>Sutton Markets | Trading Simulator</title>
   <style>
     :root{color-scheme:dark;--bg:#0b100d;--panel:#111a14;--panel2:#162119;--line:#26352b;--muted:#8b9b8f;--text:#edf4ee;--green:#8ee0a5;--red:#ff8585;--accent:#b7edc2}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    button,input{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:26px 30px 48px}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input,select{font:inherit}button{cursor:pointer}
+    button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}.shell{max-width:1440px;margin:auto;padding:26px 30px 48px}
     header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid #45624c;border-radius:12px;display:grid;place-items:center;color:var(--green);font-weight:800;font-size:18px;background:#17251a}.brand-name{font-size:16px;font-weight:700;letter-spacing:.02em}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
     .sim-tag{border:1px solid #3b5942;color:var(--green);border-radius:99px;padding:6px 11px;font-size:11px;letter-spacing:.09em;text-transform:uppercase}
     .welcome{margin:0 0 20px}.eyebrow{color:var(--green);font-size:11px;text-transform:uppercase;letter-spacing:.14em;font-weight:700}.welcome h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:5px 0}.welcome p{color:var(--muted);margin:0}
@@ -25,7 +32,7 @@
     footer{margin-top:22px;color:var(--muted);font-size:11px;text-align:center}.disclaimer{border:1px solid #51442a;background:#211d13;color:#c9b98e;padding:10px 13px;border-radius:9px;font-size:11px;margin-top:15px}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.side-col{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:580px){.shell{padding:18px 14px 32px}header{margin-bottom:22px}.side-col{grid-template-columns:1fr}.stat{padding:14px}.stat-value{font-size:21px}.panel{padding:14px}.chart-top{display:block}.range{margin-top:12px}canvas{height:185px}}
-  </style>
+  html,body{overflow-x:hidden}button{white-space:nowrap}\n  </style>
 </head>
 <body>
 <div class="shell">
@@ -93,8 +100,58 @@
   let selected = "AAPL", side = "buy", range = "1D";
   let history = Object.fromEntries(Object.keys(assets).map(s=>[s,Array.from({length:48},(_,i)=>initialPrices[s]*(1+Math.sin(i/5)*.003+(Math.random()-.5)*.002))]));
   function loadState(){
-    try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Number.isFinite(saved.cash) && saved.positions && Array.isArray(saved.trades)){saved.pendingOrders=Array.isArray(saved.pendingOrders)?saved.pendingOrders:[];return saved;} } catch(e){}
-    return {cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};
+    const empty=()=>({cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH});
+    try {
+      const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if(!saved||typeof saved!=="object"||Array.isArray(saved))return empty();
+      const cash=Number(saved.cash);
+      if(!Number.isFinite(cash)||cash<0)return empty();
+      const positions={};
+      if(saved.positions&&typeof saved.positions==="object"&&!Array.isArray(saved.positions)){
+        for(const [symbol,position] of Object.entries(saved.positions)){
+          if(!Object.hasOwn(assets,symbol)||!position||typeof position!=="object")continue;
+          const shares=Number(position.shares),avgCost=Number(position.avgCost);
+          if(Number.isInteger(shares)&&shares>0&&shares<=1000000&&Number.isFinite(avgCost)&&avgCost>=0)
+            positions[symbol]={shares,avgCost};
+        }
+      }
+      const trades=Array.isArray(saved.trades)?saved.trades.filter(t=>
+        t&&typeof t==="object"&&Object.hasOwn(assets,t.symbol)&&
+        (t.side==="BUY"||t.side==="SELL")&&Number.isInteger(t.shares)&&t.shares>0&&t.shares<=1000000&&
+        Number.isFinite(Number(t.price))&&Number(t.price)>0&&Number.isFinite(Date.parse(t.time))
+      ).slice(0,5000).map(t=>({
+        symbol:t.symbol,side:t.side,shares:t.shares,price:Number(t.price),
+        time:new Date(t.time).toISOString(),orderType:t.orderType==="LIMIT"?"LIMIT":"MARKET"
+      })):[];
+      const pendingOrders=[];
+      let reservedBuy=0;
+      const reservedSell={};
+      if(Array.isArray(saved.pendingOrders)){
+        for(const order of saved.pendingOrders.slice(0,500)){
+          if(!order||typeof order!=="object"||!Object.hasOwn(assets,order.symbol)||
+            (order.side!=="buy"&&order.side!=="sell")||
+            !Number.isInteger(order.shares)||order.shares<=0||order.shares>1000000||
+            !Number.isFinite(Number(order.limitPrice))||Number(order.limitPrice)<=0||
+            typeof order.id!=="string"||!/^[a-zA-Z0-9-]{1,80}$/.test(order.id)||
+            !Number.isFinite(Date.parse(order.createdAt)))continue;
+          const limitPrice=Math.round(Number(order.limitPrice)*100)/100;
+          if(order.side==="buy"){
+            const reserve=order.shares*limitPrice;
+            if(!Number.isFinite(reserve)||reservedBuy+reserve>cash)continue;
+            reservedBuy+=reserve;
+          }else{
+            const available=(positions[order.symbol]?.shares||0)-(reservedSell[order.symbol]||0);
+            if(order.shares>available)continue;
+            reservedSell[order.symbol]=(reservedSell[order.symbol]||0)+order.shares;
+          }
+          pendingOrders.push({id:order.id,symbol:order.symbol,side:order.side,shares:order.shares,limitPrice,createdAt:new Date(order.createdAt).toISOString()});
+        }
+      }
+      const startValue=Number(saved.startValue),dayStartValue=Number(saved.dayStartValue);
+      return {cash,positions,trades,pendingOrders,
+        startValue:Number.isFinite(startValue)&&startValue>0?startValue:STARTING_CASH,
+        dayStartValue:Number.isFinite(dayStartValue)&&dayStartValue>0?dayStartValue:STARTING_CASH};
+    } catch(e){return empty();}
   }
   function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){$("orderMessage").textContent="Could not save locally. Check browser storage settings.";}}
   function reservedCash(){return state.pendingOrders.filter(o=>o.side==="buy").reduce((sum,o)=>sum+o.shares*o.limitPrice,0);}
@@ -124,8 +181,12 @@
   function exportTrades(){
     const headers=["Date","Time","Symbol","Side","Shares","Price","Total","Order Type"];
     const rows=state.trades.map(t=>[new Date(t.time).toLocaleDateString("en-US"),new Date(t.time).toLocaleTimeString("en-US"),t.symbol,t.side,t.shares,Number(t.price).toFixed(2),(Number(t.shares)*Number(t.price)).toFixed(2),t.orderType||"MARKET"]);
-    const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
-    const csv=[headers,...rows].map(row=>row.map(quote).join(",")).join("\r\n");
+    const quote=(value,untrustedText=false)=>{
+      let text=String(value??"");
+      if(untrustedText&&/^[\s\u0000-\u001F]*[=+\-@]/.test(text))text="'"+text;
+      return '"'+text.replace(/"/g,'""')+'"';
+    };
+    const csv=[headers,...rows].map(row=>row.map((value,index)=>quote(value,[2,3,7].includes(index))).join(",")).join("\r\n");
     const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="sutton-markets-trade-history.csv";
@@ -162,6 +223,12 @@
   }
   function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
   function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderPendingOrders();renderSelected();}
+  function createOrderId(){
+    if(typeof crypto.randomUUID==="function")return crypto.randomUUID();
+    const bytes=new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
   function trade(){
     const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage"),type=$("orderType").value;
     msg.className="message";msg.textContent="";
@@ -171,7 +238,7 @@
       if(!Number.isFinite(limit)||limit<=0){msg.textContent="Enter a valid limit price above zero.";msg.classList.add("error");return;}
       if(side==="buy"&&qty*limit>availableCash()){msg.textContent="Not enough unreserved virtual cash for this limit order.";msg.classList.add("error");return;}
       if(side==="sell"&&qty>availableShares(selected)){msg.textContent="You do not have enough unreserved shares for this limit order.";msg.classList.add("error");return;}
-      state.pendingOrders.unshift({id:String(Date.now())+"-"+Math.random().toString(36).slice(2,7),symbol:selected,side,shares:qty,limitPrice:Math.round(limit*100)/100,createdAt:new Date().toISOString()});
+      state.pendingOrders.unshift({id:createOrderId(),symbol:selected,side,shares:qty,limitPrice:Math.round(limit*100)/100,createdAt:new Date().toISOString()});
       save();render();msg.textContent="Limit order placed. It will fill only if the simulated price reaches your limit.";msg.classList.add("success");return;
     }
     const total=qty*price,p=state.positions[selected]||{shares:0,avgCost:0};
@@ -209,7 +276,8 @@
   $("pendingOrders").addEventListener("click",e=>{const b=e.target.closest("[data-cancel-order]");if(!b)return;state.pendingOrders=state.pendingOrders.filter(o=>o.id!==b.dataset.cancelOrder);save();render();});
   $("buyTab").addEventListener("click",()=>{side="buy";renderOrder();});
   $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
-  $("submitOrder").addEventListener("click",trade);\n  $("exportTrades").addEventListener("click",exportTrades);
+  $("submitOrder").addEventListener("click",trade);
+  $("exportTrades").addEventListener("click",exportTrades);
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
   $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
