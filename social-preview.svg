@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">Sutton Markets</title><desc id="desc">A browser-based stock trading simulator using virtual funds.</desc>
+<rect width="1200" height="630" fill="#0b100d"/>
+<rect x="76" y="76" width="52" height="52" rx="12" fill="#17251a" stroke="#45624c" stroke-width="2"/>
+<path d="M92 91h20M92 103h20M92 115h12" stroke="#8ee0a5" stroke-width="3" stroke-linecap="round"/>
+<text x="150" y="114" fill="#edf4ee" font-family="Arial, sans-serif" font-size="29" font-weight="700">SUTTON MARKETS</text>
+<path d="M76 180H1124" stroke="#26352b" stroke-width="2"/>
+<text x="76" y="292" fill="#edf4ee" font-family="Arial, sans-serif" font-size="74" font-weight="700" letter-spacing="-3">Practice the market.</text>
+<text x="76" y="380" fill="#8ee0a5" font-family="Arial, sans-serif" font-size="74" font-weight="700" letter-spacing="-3">Use virtual funds.</text>
+<text x="80" y="455" fill="#8b9b8f" font-family="Arial, sans-serif" font-size="25">A browser-based trading simulator. No real trades or money.</text>
+<path d="M76 520H1124" stroke="#26352b" stroke-width="2"/>
+<text x="76" y="570" fill="#8b9b8f" font-family="Arial, sans-serif" font-size="18">Sutton Markets · Trading simulation</text>
+</svg>
