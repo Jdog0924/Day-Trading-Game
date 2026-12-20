@@ -223,6 +223,12 @@
   }
   function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
   function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderPendingOrders();renderSelected();}
+  function createOrderId(){
+    if(typeof crypto.randomUUID==="function")return crypto.randomUUID();
+    const bytes=new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
   function trade(){
     const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage"),type=$("orderType").value;
     msg.className="message";msg.textContent="";
@@ -232,7 +238,7 @@
       if(!Number.isFinite(limit)||limit<=0){msg.textContent="Enter a valid limit price above zero.";msg.classList.add("error");return;}
       if(side==="buy"&&qty*limit>availableCash()){msg.textContent="Not enough unreserved virtual cash for this limit order.";msg.classList.add("error");return;}
       if(side==="sell"&&qty>availableShares(selected)){msg.textContent="You do not have enough unreserved shares for this limit order.";msg.classList.add("error");return;}
-      state.pendingOrders.unshift({id:String(Date.now())+"-"+Math.random().toString(36).slice(2,7),symbol:selected,side,shares:qty,limitPrice:Math.round(limit*100)/100,createdAt:new Date().toISOString()});
+      state.pendingOrders.unshift({id:createOrderId(),symbol:selected,side,shares:qty,limitPrice:Math.round(limit*100)/100,createdAt:new Date().toISOString()});
       save();render();msg.textContent="Limit order placed. It will fill only if the simulated price reaches your limit.";msg.classList.add("success");return;
     }
     const total=qty*price,p=state.positions[selected]||{shares:0,avgCost:0};
