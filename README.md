@@ -29,6 +29,10 @@ No build tools or dependencies are required.
 
 The simulator stores account data in the browser's local storage. Clearing site data or using a different browser/device will not transfer the account.
 
+## Deploy to Vercel
+
+The repository includes a `vercel.json` configuration for a static HTML deployment. Connect this GitHub repository to Vercel, choose the **Other** framework preset, and use the repository root as the output directory. No build command or environment variables are required.
+
 ## Important
 
 This is an educational simulation. Market prices are generated locally and are not live quotes. Orders are simulated, no real money or brokerage account is connected, and this project is not investment advice.
