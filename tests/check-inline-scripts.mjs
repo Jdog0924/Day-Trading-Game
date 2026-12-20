@@ -44,3 +44,15 @@ const orderId = html.match(/function createOrderId\(\)\s*\{[\s\S]*?\n  \}/);
 if (!orderId || !orderId[0].includes("crypto.getRandomValues")) fail("Pending orders must use cryptographically secure IDs.");
 if (!/Number\.isInteger\(qty\)\s*\|\|\s*qty\s*<=\s*0/.test(html)) fail("Order quantity must reject zero, negative, and fractional values.");
 console.log("Validated page metadata, accessibility, Vercel headers, and trading input safeguards.");
+
+for (const [path, marker] of [
+  ["../privacy.html", "Prototype notice."],
+  ["../terms.html", "Prototype terms only."],
+  ["../cookies.html", "Prototype notice."]
+]) {
+  const page = readFileSync(new URL(path, import.meta.url), "utf8");
+  if (!page.includes(marker)) throw new Error("Missing prototype legal notice: " + path);
+}
+if (!html.includes('href="/privacy.html"') || !html.includes('href="/terms.html"') || !html.includes('href="/cookies.html"')) {
+  throw new Error("Simulator footer must link privacy, terms, and cookie notices.");
+}
