@@ -172,15 +172,29 @@
   }
   function drawChart(){
     const canvas=$("priceChart"),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-    if(!rect.width)return;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
-    const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);const w=rect.width,h=rect.height,pad=12;
-    const data=history[selected].slice(range==="1D"?-48:range==="1W"?-36:-48);
+    if(!rect.width)return;
+    canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+    const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+    const w=rect.width,h=rect.height,left=58,right=12,top=12,bottom=28;
+    const data=history[selected].slice(range==="1D"?-48:range==="1W"?-72:-100);
     const min=Math.min(...data),max=Math.max(...data),span=max-min||1;
-    const y=v=>h-pad-((v-min)/span)*(h-pad*2),x=i=>pad+i/(data.length-1)*(w-pad*2);
-    ctx.strokeStyle="#26352b";ctx.lineWidth=1;for(let i=0;i<4;i++){const yy=pad+i*(h-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(w-pad,yy);ctx.stroke();}
+    const plotH=h-top-bottom,plotW=w-left-right;
+    const y=v=>top+plotH-((v-min)/span)*plotH,x=i=>left+i/(data.length-1)*plotW;
+    ctx.font="11px ui-sans-serif,system-ui,sans-serif";ctx.fillStyle="#8b9b8f";ctx.textAlign="right";ctx.textBaseline="middle";
+    for(let i=0;i<4;i++){
+      const value=max-(span*i/3),yy=top+i*plotH/3;
+      ctx.strokeStyle="#26352b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke();
+      ctx.fillText(money(value),left-9,yy);
+    }
+    ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText(range==="1D"?"Earlier":"Start",left,h-bottom+8);
+    ctx.textAlign="right";ctx.fillText("Latest",w-right,h-bottom+8);
     const up=data[data.length-1]>=data[0],stroke=up?"#8ee0a5":"#ff8585";
-    ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();
-    ctx.lineTo(x(data.length-1),h-pad);ctx.lineTo(x(0),h-pad);ctx.closePath();const grad=ctx.createLinearGradient(0,pad,0,h);grad.addColorStop(0,up?"rgba(142,224,165,.18)":"rgba(255,133,133,.16)");grad.addColorStop(1,"rgba(10,16,12,0)");ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+    ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();
+    ctx.lineTo(x(data.length-1),top+plotH);ctx.lineTo(x(0),top+plotH);ctx.closePath();
+    const grad=ctx.createLinearGradient(0,top,0,top+plotH);
+    grad.addColorStop(0,up?"rgba(142,224,165,.14)":"rgba(255,133,133,.12)");grad.addColorStop(1,"rgba(10,16,12,0)");
+    ctx.fillStyle=grad;ctx.fill();
     $("chartHighLow").textContent="High "+money(max)+" · Low "+money(min);
   }
   function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
