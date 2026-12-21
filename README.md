@@ -16,7 +16,10 @@ A browser-based day trading simulator built as a learning and portfolio project.
 - Average cost basis and unrealized profit/loss for open positions
 - Recent trade history
 - One-click CSV export of the full completed trade history, including order type and execution totals
-- Local browser save state, including positions and trade history
+- Validated local browser save state, including positions, pending orders, and trade history
+- Daily return baseline that resets on the local calendar day
+- Market simulation pauses while the browser tab is hidden
+- Chart ranges labeled by the actual number of retained data points
 - Responsive layout for desktop and mobile
 - Resettable virtual account
 
@@ -28,6 +31,10 @@ No build tools or dependencies are required.
 2. Open `index.html` in a modern browser.
 
 The simulator stores account data in the browser's local storage. Clearing site data or using a different browser/device will not transfer the account.
+
+## Tests
+
+Run the dependency-free JavaScript and interface smoke test with `node tests/smoke.mjs`.
 
 ## Deploy to Vercel
 
