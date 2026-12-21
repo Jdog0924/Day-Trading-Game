@@ -90,7 +90,11 @@
   const $ = id => document.getElementById(id);
   const activeSymbols=()=>Object.keys(assets).filter(s=>(assets[s].market||"stocks")===marketMode);
   const moneyFor=(n,s)=>marketMode==="crypto"&&n<1?"$"+n.toFixed(n<.0001?8:n<.01?6:4):money(n);
-  function stockOpen(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(v.weekday),mins=Number(v.hour)*60+Number(v.minute);return day>=1&&day<=5&&mins>=570&&mins<960;}
+  function nthWeekday(y,m,w,n){return 1+((7+w-new Date(Date.UTC(y,m,1)).getUTCDay())%7)+(n-1)*7;}
+  function lastWeekday(y,m,w){const d=new Date(Date.UTC(y,m+1,0));return d.getUTCDate()-((7+d.getUTCDay()-w)%7);}
+  function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),day=(h+l-7*m+114)%31+1;return new Date(Date.UTC(y,mo-1,day));}
+  function stockHoliday(y,m,d){const fixed=[[0,1],[5,19],[6,4],[11,25]],key=x=>x.toISOString().slice(0,10),observed=(mo,da)=>{const x=new Date(Date.UTC(y,mo,da));if(x.getUTCDay()===6)x.setUTCDate(x.getUTCDate()-1);if(x.getUTCDay()===0)x.setUTCDate(x.getUTCDate()+1);return key(x);};const dates=fixed.map(x=>observed(x[0],x[1]));dates.push(y+"-01-"+String(nthWeekday(y,0,1,3)).padStart(2,"0"),y+"-02-"+String(nthWeekday(y,1,1,3)).padStart(2,"0"),y+"-05-"+String(lastWeekday(y,4,1)).padStart(2,"0"),y+"-09-"+String(nthWeekday(y,8,1,1)).padStart(2,"0"),y+"-11-"+String(nthWeekday(y,10,4,4)).padStart(2,"0"));const goodFriday=easter(y);goodFriday.setUTCDate(goodFriday.getUTCDate()-2);dates.push(key(goodFriday));return dates.includes(y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"));}
+  function stockOpen(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(v.weekday),mins=Number(v.hour)*60+Number(v.minute);const dateParts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),d=Object.fromEntries(dateParts.map(x=>[x.type,x.value]));return day>=1&&day<=5&&!stockHoliday(Number(d.year),Number(d.month),Number(d.day))&&mins>=570&&mins<960;}
   function refreshSession(){const open=stockOpen(),el=$("sessionState");el.textContent=marketMode==="crypto"?"Crypto open 24/7":open?"Stocks open · 9:30 AM-4:00 PM ET":"Stocks closed · 9:30 AM-4:00 PM ET";el.className=open||marketMode==="crypto"?"positive":"negative";$("marketStatus").textContent=marketMode==="crypto"?"Crypto · open 24/7 · simulated prices":open?"Stock session · simulated prices":"Stock market closed · prices paused";$("submitOrder").disabled=marketMode==="stocks"&&!open;}
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
   const signed = n => (n >= 0 ? "+" : "−") + money(Math.abs(n));
@@ -123,7 +127,7 @@
   function renderPositions(){
     const rows=Object.entries(state.positions).filter(([,p])=>p.shares>0);
     $("positionCount").textContent=rows.length+" holding"+(rows.length===1?"":"s");
-    $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+money(p.avgCost)+'</td><td>'+money(price)+'</td><td>'+money(val)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
+    $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+moneyFor(p.avgCost,s)+'</td><td>'+moneyFor(price,s)+'</td><td>'+moneyFor(val,s)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
   }
   function renderActivity(){
     const grouped=Object.create(null);
@@ -192,7 +196,7 @@
     for(let i=0;i<4;i++){
       const value=max-(span*i/3),yy=top+i*plotH/3;
       ctx.strokeStyle="#26352b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke();
-      ctx.fillText(money(value),left-9,yy);
+      ctx.fillText(moneyFor(value,selected),left-9,yy);
     }
     ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText(range==="1D"?"Earlier":"Start",left,h-bottom+8);
     ctx.textAlign="right";ctx.fillText("Latest",w-right,h-bottom+8);
@@ -203,7 +207,7 @@
     const grad=ctx.createLinearGradient(0,top,0,top+plotH);
     grad.addColorStop(0,up?"rgba(142,224,165,.14)":"rgba(255,133,133,.12)");grad.addColorStop(1,"rgba(10,16,12,0)");
     ctx.fillStyle=grad;ctx.fill();
-    $("chartHighLow").textContent="High "+money(max)+" · Low "+money(min);
+    $("chartHighLow").textContent="High "+moneyFor(max,selected)+" · Low "+moneyFor(min,selected);
   }
   function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
   function renderTicker(){$("tickerStrip").innerHTML=activeSymbols().map(s=>{const a=assets[s],c=(a.price-initialPrices[s])/initialPrices[s]*100;return '<span class="ticker-item"><strong>'+s+'</strong><span class="'+(c>=0?"positive":"negative") +'">'+moneyFor(a.price,s)+' '+pct(c)+'</span></span>';}).join("");}
@@ -234,7 +238,7 @@
   function processLimitOrders(){
     let changed=false;
     state.pendingOrders=state.pendingOrders.filter(order=>{
-      const price=assets[order.symbol]?.price;if(!Number.isFinite(price))return true;if(assets[order.symbol].market==="stocks"&&!stockOpen())return true;
+      const price=assets[order.symbol]?.price;if(!Number.isFinite(price))return true;if(assets[order.symbol].market!=="crypto"&&!stockOpen())return true;
       const fills=order.side==="buy"?price<=order.limitPrice:price>=order.limitPrice;
       if(!fills)return true;
       const total=order.shares*price,p=state.positions[order.symbol]||{shares:0,avgCost:0};
