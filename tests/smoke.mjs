@@ -22,4 +22,7 @@ assert.match(html, /data-range="48"/);
 assert.match(html, /data-range="100"/);
 assert.doesNotMatch(html, /data-range="1W"|data-range="1M"/);
 assert.doesNotMatch(html, /trade\);\\n/);
+assert.doesNotMatch(scripts[0][1], /\\b(fetch|XMLHttpRequest|WebSocket|eval)\\b/);
+assert.match(scripts[0][1], /localStorage/);
+assert.match(html, /Simulated/);
 console.log("Sutton Markets source checks passed.");
