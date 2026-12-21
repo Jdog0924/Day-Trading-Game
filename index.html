@@ -44,7 +44,7 @@
     <main class="main-col">
       <section class="panel">
         <div class="panel-head"><h2>Market overview</h2><span class="tiny" id="marketStatus">Simulated prices · updating</span></div>
-        <div class="chart-top"><div><div><span class="selected-name" id="selectedName">Apple</span><span class="selected-symbol" id="selectedSymbol">AAPL</span></div><div class="selected-price" id="selectedPrice">$0.00</div><div class="change" id="selectedChange">+0.00 (0.00%)</div></div><div class="range"><button class="active" data-range="1D">1D</button><button data-range="1W">1W</button><button data-range="1M">1M</button></div></div>
+        <div class="chart-top"><div><div><span class="selected-name" id="selectedName">Apple</span><span class="selected-symbol" id="selectedSymbol">AAPL</span></div><div class="selected-price" id="selectedPrice">$0.00</div><div class="change" id="selectedChange">+0.00 (0.00%)</div></div><div class="range"><button data-range="24">24 pts</button><button class="active" data-range="48">48 pts</button><button data-range="100">100 pts</button></div></div>
         <canvas id="priceChart" aria-label="Simulated price chart"></canvas>
         <div class="chart-foot"><span>Illustrative price history</span><span id="chartHighLow">High -- · Low --</span></div>
       </section>
@@ -90,11 +90,22 @@
   const pct = n => (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
   const initialPrices = Object.fromEntries(Object.entries(assets).map(([s,a])=>[s,a.price]));
   let state = loadState();
-  let selected = "AAPL", side = "buy", range = "1D";
+  let selected = "AAPL", side = "buy", range = "48";
   let history = Object.fromEntries(Object.keys(assets).map(s=>[s,Array.from({length:48},(_,i)=>initialPrices[s]*(1+Math.sin(i/5)*.003+(Math.random()-.5)*.002))]));
   function loadState(){
-    try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Number.isFinite(saved.cash) && saved.positions && Array.isArray(saved.trades)){saved.pendingOrders=Array.isArray(saved.pendingOrders)?saved.pendingOrders:[];return saved;} } catch(e){}
-    return {cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};
+    try {
+      const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if(saved&&Number.isFinite(saved.cash)&&saved.cash>=0&&saved.positions&&typeof saved.positions==="object"&&!Array.isArray(saved.positions)&&Array.isArray(saved.trades)){
+        const positions={};
+        for(const [symbol,p] of Object.entries(saved.positions)){
+          if(Object.hasOwn(assets,symbol)&&p&&Number.isSafeInteger(p.shares)&&p.shares>0&&Number.isFinite(p.avgCost)&&p.avgCost>0)positions[symbol]={shares:p.shares,avgCost:p.avgCost};
+        }
+        const trades=saved.trades.filter(t=>t&&Object.hasOwn(assets,t.symbol)&&["BUY","SELL"].includes(t.side)&&Number.isSafeInteger(t.shares)&&t.shares>0&&Number.isFinite(t.price)&&t.price>0&&Number.isFinite(Date.parse(t.time))).slice(0,1000).map(t=>({symbol:t.symbol,side:t.side,shares:t.shares,price:t.price,time:new Date(t.time).toISOString(),orderType:t.orderType==="LIMIT"?"LIMIT":"MARKET"}));
+        const pendingOrders=(Array.isArray(saved.pendingOrders)?saved.pendingOrders:[]).filter(o=>o&&Object.hasOwn(assets,o.symbol)&&["buy","sell"].includes(o.side)&&Number.isSafeInteger(o.shares)&&o.shares>0&&Number.isFinite(o.limitPrice)&&o.limitPrice>0&&typeof o.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(o.id)&&Number.isFinite(Date.parse(o.createdAt))).slice(0,100).map(o=>({id:o.id,symbol:o.symbol,side:o.side,shares:o.shares,limitPrice:o.limitPrice,createdAt:new Date(o.createdAt).toISOString()}));
+        return {cash:Math.min(saved.cash,1e12),positions,trades,pendingOrders,startValue:Number.isFinite(saved.startValue)&&saved.startValue>0?saved.startValue:STARTING_CASH,dayStartValue:Number.isFinite(saved.dayStartValue)&&saved.dayStartValue>0?saved.dayStartValue:STARTING_CASH,dayKey:typeof saved.dayKey==="string"?saved.dayKey:""};
+      }
+    } catch(e){}
+    return {cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH,dayKey:""};
   }
   function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){$("orderMessage").textContent="Could not save locally. Check browser storage settings.";}}
   function reservedCash(){return state.pendingOrders.filter(o=>o.side==="buy").reduce((sum,o)=>sum+o.shares*o.limitPrice,0);}
@@ -105,6 +116,8 @@
   function portfolio(){return state.cash+positionValue();}
   function setTone(el,value){el.classList.toggle("positive",value>=0);el.classList.toggle("negative",value<0);}
   function renderStats(){
+    const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+    if(state.dayKey!==today){state.dayKey=today;state.dayStartValue=portfolio();save();}
     const value=portfolio(), total=value-state.startValue, daily=value-state.dayStartValue;
     $("portfolioValue").textContent=money(value);$("buyingPower").textContent=money(availableCash());$("cashAvailable").textContent=money(availableCash());$("accountCash").textContent=money(state.cash);
     $("dailyReturn").textContent=signed(daily);setTone($("dailyReturn"),daily);$("dailyPercent").textContent=pct(daily/state.dayStartValue*100)+" today";
@@ -151,7 +164,7 @@
     const canvas=$("priceChart"),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
     if(!rect.width)return;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
     const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);const w=rect.width,h=rect.height,pad=12;
-    const data=history[selected].slice(range==="1D"?-48:range==="1W"?-36:-48);
+    const count=Number(range)||48;const data=history[selected].slice(-count);
     const min=Math.min(...data),max=Math.max(...data),span=max-min||1;
     const y=v=>h-pad-((v-min)/span)*(h-pad*2),x=i=>pad+i/(data.length-1)*(w-pad*2);
     ctx.strokeStyle="#26352b";ctx.lineWidth=1;for(let i=0;i<4;i++){const yy=pad+i*(h-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(w-pad,yy);ctx.stroke();}
@@ -209,11 +222,25 @@
   $("pendingOrders").addEventListener("click",e=>{const b=e.target.closest("[data-cancel-order]");if(!b)return;state.pendingOrders=state.pendingOrders.filter(o=>o.id!==b.dataset.cancelOrder);save();render();});
   $("buyTab").addEventListener("click",()=>{side="buy";renderOrder();});
   $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
-  $("submitOrder").addEventListener("click",trade);\n  $("exportTrades").addEventListener("click",exportTrades);
+  $("submitOrder").addEventListener("click",trade);
+  $("exportTrades").addEventListener("click",exportTrades);
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
-  $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
+  $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH,dayKey:""};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
-  setInterval(()=>{for(const [s,a] of Object.entries(assets)){const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();},2500);
+  function updateMarket(){
+    for(const [s,a] of Object.entries(assets)){
+      const move=(Math.random()-.495)*a.vol*2;
+      a.price=Math.max(.5,a.price*(1+move));
+      history[s].push(a.price);
+      if(history[s].length>100)history[s].shift();
+    }
+    processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();
+  }
+  let marketTimer=null;
+  function startMarket(){if(marketTimer!==null||document.hidden)return;marketTimer=setInterval(updateMarket,2500);}
+  function stopMarket(){if(marketTimer!==null){clearInterval(marketTimer);marketTimer=null;}}
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMarket();else startMarket();});
+  startMarket();
   render();
 })();
 </script>
