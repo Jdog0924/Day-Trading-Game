@@ -21,7 +21,7 @@
     .estimate{display:flex;justify-content:space-between;padding:11px 0;color:var(--muted);font-size:12px}.estimate strong{color:var(--text);font-weight:600}.primary{width:100%;border:0;border-radius:9px;background:var(--accent);color:#102015;font-weight:750;padding:11px}.primary:hover{filter:brightness(1.06)}.primary.sell-action{background:#f2a0a0;color:#2a1010}.message{min-height:18px;font-size:11px;color:var(--muted);margin-top:8px}.message.error{color:var(--red)}.message.success{color:var(--green)}
     .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:right;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:9px 8px;border-bottom:1px solid var(--line)}td{text-align:right;padding:11px 8px;border-bottom:1px solid #202d24;font-size:12px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:12px}
     .order-type-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.order-type-row select,.order-type-row input{width:100%;background:#0c130e;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text)}.pending-order{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.pending-order:last-child{border:0}.cancel-order{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:4px 7px;font-size:10px}.cancel-order:hover{color:var(--red);border-color:var(--red)}
-    .activity{display:grid;gap:0}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.activity-row:last-child{border:0}.activity-title{font-weight:600}.activity-meta{color:var(--muted);font-size:11px}.reset{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:7px;font-size:11px}.reset:hover{color:var(--text);border-color:#526b58}
+    .activity{display:grid;gap:14px}.activity-day{display:grid;gap:0}.activity-day-label{padding:8px 0 5px;color:var(--green);font-size:11px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid var(--line)}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.activity-row:last-child{border:0}.activity-title{font-weight:600}.activity-meta{color:var(--muted);font-size:11px}.reset{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:7px;font-size:11px}.reset:hover{color:var(--text);border-color:#526b58}
     footer{margin-top:22px;color:var(--muted);font-size:11px;text-align:center}.disclaimer{border:1px solid #51442a;background:#211d13;color:#c9b98e;padding:10px 13px;border-radius:9px;font-size:11px;margin-top:15px}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.side-col{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.primary-stat{grid-column:1/-1}}
     @media(max-width:580px){.shell{padding:18px 14px 32px}header{margin-bottom:22px}.side-col{grid-template-columns:1fr}.stat{padding:14px}.stat-value{font-size:21px}.panel{padding:14px}.chart-top{display:block}.range{margin-top:12px}canvas{height:185px}}
@@ -118,7 +118,31 @@
     $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+money(p.avgCost)+'</td><td>'+money(price)+'</td><td>'+money(val)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
   }
   function renderActivity(){
-    $("activity").innerHTML=state.trades.length?state.trades.slice(0,8).map(t=>`<div class="activity-row"><div><div class="activity-title ${t.side==="BUY"?"positive":"negative"}">${t.side} ${t.shares} ${t.symbol}</div><div class="activity-meta">${new Date(t.time).toLocaleString()} · ${money(t.price)} per share · ${t.orderType||"MARKET"}</div></div><strong>${money(t.shares*t.price)}</strong></div>`).join(""):'<div class="empty">Your completed trades will appear here.</div>';
+    const grouped=Object.create(null);
+    state.trades.forEach(t=>{
+      const date=new Date(t.time);
+      if(!Number.isFinite(date.getTime()))return;
+      const key=date.toLocaleDateString("en-CA");
+      if(!grouped[key])grouped[key]=[];
+      grouped[key].push(t);
+    });
+    const today=new Date(),yesterday=new Date(today);
+    yesterday.setDate(today.getDate()-1);
+    const todayKey=today.toLocaleDateString("en-CA"),yesterdayKey=yesterday.toLocaleDateString("en-CA");
+    const keys=Object.keys(grouped).sort().reverse().slice(0,7);
+    const html=keys.map(key=>{
+      const label=key===todayKey?"Today":key===yesterdayKey?"Yesterday":new Date(key+"T12:00:00").toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});
+      const rows=grouped[key].map(t=>{
+        const symbol=Object.hasOwn(assets,t.symbol)?t.symbol:"Unknown";
+        const side=t.side==="BUY"?"BUY":"SELL";
+        const shares=Number.isFinite(Number(t.shares))?Math.max(0,Number(t.shares)):0;
+        const price=Number.isFinite(Number(t.price))?Math.max(0,Number(t.price)):0;
+        const time=new Date(t.time).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+        return '<div class="activity-row"><div><div class="activity-title '+(side==="BUY"?"positive":"negative")+'">'+side+' '+shares+' '+symbol+'</div><div class="activity-meta">'+time+' · '+money(price)+' per share · '+(t.orderType==="LIMIT"?"LIMIT":"MARKET")+'</div></div><strong>'+money(shares*price)+'</strong></div>';
+      }).join("");
+      return '<section class="activity-day"><div class="activity-day-label">'+label+'</div>'+rows+'</section>';
+    }).join("");
+    $("activity").innerHTML=html||'<div class="empty">Your completed trades will appear here.</div>';
   }
   function exportTrades(){
     const headers=["Date","Time","Symbol","Side","Shares","Price","Total","Order Type"];
