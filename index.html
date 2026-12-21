@@ -209,7 +209,7 @@
     ctx.fillStyle=grad;ctx.fill();
     $("chartHighLow").textContent="High "+moneyFor(max,selected)+" · Low "+moneyFor(min,selected);
   }
-  function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
+  function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+moneyFor(o.limitPrice,o.symbol)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
   function renderTicker(){$("tickerStrip").innerHTML=activeSymbols().map(s=>{const a=assets[s],c=(a.price-initialPrices[s])/initialPrices[s]*100;return '<span class="ticker-item"><strong>'+s+'</strong><span class="'+(c>=0?"positive":"negative") +'">'+moneyFor(a.price,s)+' '+pct(c)+'</span></span>';}).join("");}
   function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderPendingOrders();renderSelected();renderTicker();refreshSession();}
   function trade(){
