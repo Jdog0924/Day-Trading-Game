@@ -22,5 +22,11 @@ jobs:
         run: |
           node --check app.js
           node scripts/check-inline-js.mjs
+      - name: Install Chromium for browser tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run trading interaction tests
+        run: node tests/browser.mjs
       - name: Check patch whitespace
         run: git diff --check
