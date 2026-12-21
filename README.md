@@ -37,6 +37,10 @@ The simulator stores account data in the browser's local storage. Clearing site 
 
 The repository includes a `vercel.json` configuration for a static HTML deployment. Connect this GitHub repository to Vercel, choose the **Other** framework preset, and use the repository root as the output directory. No build command or environment variables are required.
 
+## Validation
+
+GitHub Actions checks the inline JavaScript syntax and patch whitespace on pushes and pull requests. The simulator should still be tested in a browser on desktop and mobile before release.
+
 ## Important
 
 This is an educational simulation. Stock and crypto prices are generated locally and are not live quotes. Crypto practice is available 24/7. Stock trading is restricted to the regular U.S. session, 9:30 AM-4:00 PM Eastern, on weekdays excluding market holidays. Orders are simulated, no real money or brokerage account is connected, and this project is not investment advice.
