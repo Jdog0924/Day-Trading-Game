@@ -2,16 +2,19 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
-  .map((match) => match[1])
-  .filter((source) => source.trim().length > 0);
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
-if (scripts.length === 0) {
-  throw new Error("No inline JavaScript was found in index.html.");
+if (!/<script\s+src=["']\/app\.js["'][^>]*defer[^>]*><\/script>/i.test(html)) {
+  throw new Error("The simulator must load its application code from /app.js with defer.");
 }
-
-scripts.forEach((source, index) => {
-  new vm.Script(source, { filename: `index.html:inline-script-${index + 1}` });
-});
-
-console.log(`Validated ${scripts.length} inline script(s).`);
+if (/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i.test(html)) {
+  throw new Error("Unexpected inline JavaScript. Keep application code in app.js.");
+}
+new vm.Script(app, { filename: "app.js" });
+for (const id of ["stocksMode","cryptoMode","watchlist","buyTab","sellTab","submitOrder","exportTrades","resetAccount"]) {
+  if (!html.includes('id="' + id + '"')) throw new Error("Missing interactive control: " + id);
+}
+for (const handler of ['addEventListener("click"', 'addEventListener("input"', 'addEventListener("change"']) {
+  if (!app.includes(handler)) throw new Error("Missing expected interaction handler: " + handler);
+}
+console.log("Validated external app.js syntax, script loading, and core interaction hooks.");
