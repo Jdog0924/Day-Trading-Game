@@ -63,7 +63,7 @@
         <div class="panel-head"><h2>Place an order</h2><span class="tiny" id="orderSymbol">AAPL</span></div>
         <div class="trade-toggle"><button class="active buy" id="buyTab" type="button">Buy</button><button id="sellTab" type="button">Sell</button></div>
         <div class="order-type-row"><div class="field"><label for="orderType">Order type</label><select id="orderType"><option value="market">Market</option><option value="limit">Limit</option></select></div><div class="field" id="limitPriceField" hidden><label for="limitPrice">Limit price ($)</label><input id="limitPrice" type="number" min="0.01" step="0.01" placeholder="Enter price"></div></div>
-        <div class="field"><label for="shares">Quantity (whole shares)</label><input id="shares" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+        <div class="field"><label for="shares" id="quantityLabel">Quantity (whole shares)</label><input id="shares" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
         <div class="estimate"><span>Estimated order value</span><strong id="orderEstimate">$0.00</strong></div>
         <div class="estimate"><span>Available cash</span><strong id="cashAvailable">$100,000.00</strong></div>
         <button class="primary" id="submitOrder" type="button">Buy AAPL</button><div class="message" id="orderMessage" role="status" aria-live="polite"></div>
@@ -150,7 +150,7 @@
         const shares=Number.isFinite(Number(t.shares))?Math.max(0,Number(t.shares)):0;
         const price=Number.isFinite(Number(t.price))?Math.max(0,Number(t.price)):0;
         const time=new Date(t.time).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
-        return '<div class="activity-row"><div><div class="activity-title '+(side==="BUY"?"positive":"negative")+'">'+side+' '+shares+' '+symbol+'</div><div class="activity-meta">'+time+' · '+money(price)+' per share · '+(t.orderType==="LIMIT"?"LIMIT":"MARKET")+'</div></div><strong>'+money(shares*price)+'</strong></div>';
+        return '<div class="activity-row"><div><div class="activity-title '+(side==="BUY"?"positive":"negative")+'">'+side+' '+shares+' '+symbol+'</div><div class="activity-meta">'+time+' · '+moneyFor(price,symbol)+' per unit · '+(t.orderType==="LIMIT"?"LIMIT":"MARKET")+'</div></div><strong>'+money(shares*price)+'</strong></div>';
       }).join("");
       return '<section class="activity-day"><div class="activity-day-label">'+label+'</div>'+rows+'</section>';
     }).join("");
@@ -174,7 +174,7 @@
     $("orderSymbol").textContent=selected;renderOrder();drawChart();
   }
   function renderOrder(){
-    const qty=Math.max(0,Number($("shares").value)||0);
+    const qty=Math.max(0,Number($("shares").value)||0);$("quantityLabel").textContent=marketMode==="crypto"?"Quantity (fractional coins supported)":"Quantity (whole shares)";$("shares").step=marketMode==="crypto"?"0.00000001":"1";$("shares").min=marketMode==="crypto"?"0.00000001":"1";
     const isLimit=$("orderType").value==="limit",limit=Number($("limitPrice").value);$("limitPriceField").hidden=!isLimit;
     $("orderEstimate").textContent=moneyFor(qty*(isLimit&&Number.isFinite(limit)&&limit>0?limit:assets[selected].price),selected);
     $("submitOrder").textContent=(side==="buy"?"Buy ":"Sell ")+selected;
@@ -215,7 +215,7 @@
   function trade(){
     const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage"),type=$("orderType").value;
     msg.className="message";msg.textContent="";if(marketMode==="stocks"&&!stockOpen()){msg.textContent="Stock trading is closed. Regular trading hours are 9:30 AM to 4:00 PM Eastern on market days.";msg.classList.add("error");return;}
-    if(!Number.isInteger(qty)||qty<=0){msg.textContent="Enter a whole-share quantity greater than zero.";msg.classList.add("error");return;}
+    if(qty<=0||(marketMode==="stocks"&&!Number.isInteger(qty))||(marketMode==="crypto"&&Number(qty.toFixed(8))!==qty)){msg.textContent=marketMode==="crypto"?"Enter a crypto quantity greater than zero, up to 8 decimal places.":"Enter a whole-share quantity greater than zero.";msg.classList.add("error");return;}
     if(type==="limit"){
       const limit=Number($("limitPrice").value);
       if(!Number.isFinite(limit)||limit<=0){msg.textContent="Enter a valid limit price above zero.";msg.classList.add("error");return;}
