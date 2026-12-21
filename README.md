@@ -50,3 +50,8 @@ This is an educational simulation. Market prices are generated locally and are n
 - Add stop orders and additional risk controls
 - Add learning challenges and performance analytics
 - Add optional live market data through a properly configured data provider
+
+
+## Simulation only
+
+This is a local educational simulator. It does not connect to a broker, place real orders, or provide live market data. Prices are generated for gameplay and are not investment information.
