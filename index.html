@@ -23,6 +23,7 @@
     .order-type-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.order-type-row select,.order-type-row input{width:100%;background:#0c130e;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text)}.pending-order{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.pending-order:last-child{border:0}.cancel-order{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:4px 7px;font-size:10px}.cancel-order:hover{color:var(--red);border-color:var(--red)}
     .activity{display:grid;gap:14px}.activity-day{display:grid;gap:0}.activity-day-label{padding:8px 0 5px;color:var(--green);font-size:11px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid var(--line)}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #202d24;font-size:12px}.activity-row:last-child{border:0}.activity-title{font-weight:600}.activity-meta{color:var(--muted);font-size:11px}.reset{background:transparent;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:7px;font-size:11px}.reset:hover{color:var(--text);border-color:#526b58}
     footer{margin-top:22px;color:var(--muted);font-size:11px;text-align:center}.disclaimer{border:1px solid #51442a;background:#211d13;color:#c9b98e;padding:10px 13px;border-radius:9px;font-size:11px;margin-top:15px}
+.market-switch{display:flex;gap:8px;align-items:center;margin:0 0 14px}.market-switch button{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 16px;border-radius:8px}.market-switch button.active{background:var(--panel2);color:var(--text);border-color:#638d6c}.market-switch span{margin-left:auto;color:var(--muted);font-size:11px}.ticker-strip{display:flex;gap:16px;overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:15px;font-size:11px}.ticker-item{display:flex;gap:6px}.asset-group{font-size:10px;color:var(--muted);text-transform:uppercase;padding:9px 8px 3px}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.side-col{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.primary-stat{grid-column:1/-1}}
     @media(max-width:580px){.shell{padding:18px 14px 32px}header{margin-bottom:22px}.side-col{grid-template-columns:1fr}.stat{padding:14px}.stat-value{font-size:21px}.panel{padding:14px}.chart-top{display:block}.range{margin-top:12px}canvas{height:185px}}
   </style>
@@ -33,6 +34,7 @@
     <div class="brand"><div class="mark">S</div><div><div class="brand-name">SUTTON MARKETS</div><div class="brand-sub">Practice the market</div></div></div>
     <div class="sim-tag">● Simulation mode</div>
   </header>
+  <div class="market-switch" role="group" aria-label="Market mode"><button id="stocksMode" class="active" type="button">Stocks</button><button id="cryptoMode" type="button">Crypto</button><span id="sessionState">Checking market hours...</span></div><div class="ticker-strip" id="tickerStrip"></div>
   <section class="stats">
     <div class="stat primary-stat"><div class="stat-label">Portfolio value</div><div class="stat-value" id="portfolioValue">$100,000.00</div><div class="stat-note">Cash + open positions</div></div>
     <div class="stat"><div class="stat-label">Today's return</div><div class="stat-value" id="dailyReturn">$0.00</div><div class="stat-note" id="dailyPercent">0.00% today</div></div>
@@ -61,7 +63,7 @@
         <div class="panel-head"><h2>Place an order</h2><span class="tiny" id="orderSymbol">AAPL</span></div>
         <div class="trade-toggle"><button class="active buy" id="buyTab" type="button">Buy</button><button id="sellTab" type="button">Sell</button></div>
         <div class="order-type-row"><div class="field"><label for="orderType">Order type</label><select id="orderType"><option value="market">Market</option><option value="limit">Limit</option></select></div><div class="field" id="limitPriceField" hidden><label for="limitPrice">Limit price ($)</label><input id="limitPrice" type="number" min="0.01" step="0.01" placeholder="Enter price"></div></div>
-        <div class="field"><label for="shares">Quantity (whole shares)</label><input id="shares" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+        <div class="field"><label for="shares" id="quantityLabel">Quantity (whole shares)</label><input id="shares" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
         <div class="estimate"><span>Estimated order value</span><strong id="orderEstimate">$0.00</strong></div>
         <div class="estimate"><span>Available cash</span><strong id="cashAvailable">$100,000.00</strong></div>
         <button class="primary" id="submitOrder" type="button">Buy AAPL</button><div class="message" id="orderMessage" role="status" aria-live="polite"></div>
@@ -81,9 +83,19 @@
     AAPL:{name:"Apple",price:242.80,vol:.0018}, MSFT:{name:"Microsoft",price:487.20,vol:.0016},
     NVDA:{name:"NVIDIA",price:184.60,vol:.0032}, TSLA:{name:"Tesla",price:452.10,vol:.0042},
     AMZN:{name:"Amazon",price:229.40,vol:.0022}, GOOGL:{name:"Alphabet",price:316.70,vol:.0020},
-    META:{name:"Meta Platforms",price:668.30,vol:.0025}, JPM:{name:"JPMorgan Chase",price:312.50,vol:.0015}
+    META:{name:"Meta Platforms",price:668.30,vol:.0025,market:"stocks"}, JPM:{name:"JPMorgan Chase",price:312.50,vol:.0015,market:"stocks"},
+    BTC:{name:"Bitcoin",price:88450,vol:.0028,market:"crypto"}, ETH:{name:"Ethereum",price:2980,vol:.0038,market:"crypto"}, SOL:{name:"Solana",price:128.40,vol:.006,market:"crypto"}, XRP:{name:"XRP",price:1.92,vol:.0055,market:"crypto"}, DOGE:{name:"Dogecoin",price:.142,vol:.009,market:"crypto"}, SHIB:{name:"Shiba Inu",price:.0000084,vol:.012,market:"crypto"}, PEPE:{name:"Pepe",price:.0000068,vol:.018,market:"crypto",meme:true}, BONK:{name:"Bonk",price:.0000125,vol:.02,market:"crypto",meme:true}, WIF:{name:"dogwifhat",price:.72,vol:.022,market:"crypto",meme:true}, FLOKI:{name:"Floki",price:.000071,vol:.019,market:"crypto",meme:true}
   };
+  let marketMode="stocks";
   const $ = id => document.getElementById(id);
+  const activeSymbols=()=>Object.keys(assets).filter(s=>(assets[s].market||"stocks")===marketMode);
+  const moneyFor=(n,s)=>(assets[s]?.market==="crypto"||marketMode==="crypto")&&n<1?"$"+n.toFixed(n<.0001?8:n<.01?6:4):money(n);
+  function nthWeekday(y,m,w,n){return 1+((7+w-new Date(Date.UTC(y,m,1)).getUTCDay())%7)+(n-1)*7;}
+  function lastWeekday(y,m,w){const d=new Date(Date.UTC(y,m+1,0));return d.getUTCDate()-((7+d.getUTCDay()-w)%7);}
+  function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),day=(h+l-7*m+114)%31+1;return new Date(Date.UTC(y,mo-1,day));}
+  function stockHoliday(y,m,d){const fixed=[[0,1],[5,19],[6,4],[11,25]],key=x=>x.toISOString().slice(0,10),observed=(mo,da)=>{const x=new Date(Date.UTC(y,mo,da));if(x.getUTCDay()===6)x.setUTCDate(x.getUTCDate()-1);if(x.getUTCDay()===0)x.setUTCDate(x.getUTCDate()+1);return key(x);};const dates=fixed.map(x=>observed(x[0],x[1]));dates.push(y+"-01-"+String(nthWeekday(y,0,1,3)).padStart(2,"0"),y+"-02-"+String(nthWeekday(y,1,1,3)).padStart(2,"0"),y+"-05-"+String(lastWeekday(y,4,1)).padStart(2,"0"),y+"-09-"+String(nthWeekday(y,8,1,1)).padStart(2,"0"),y+"-11-"+String(nthWeekday(y,10,4,4)).padStart(2,"0"));const goodFriday=easter(y);goodFriday.setUTCDate(goodFriday.getUTCDate()-2);dates.push(key(goodFriday));return dates.includes(y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"));}
+  function stockOpen(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(v.weekday),mins=Number(v.hour)*60+Number(v.minute);const dateParts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),d=Object.fromEntries(dateParts.map(x=>[x.type,x.value]));return day>=1&&day<=5&&!stockHoliday(Number(d.year),Number(d.month),Number(d.day))&&mins>=570&&mins<960;}
+  function refreshSession(){const open=stockOpen(),el=$("sessionState");el.textContent=marketMode==="crypto"?"Crypto open 24/7":open?"Stocks open · 9:30 AM-4:00 PM ET":"Stocks closed · 9:30 AM-4:00 PM ET";el.className=open||marketMode==="crypto"?"positive":"negative";$("marketStatus").textContent=marketMode==="crypto"?"Crypto · open 24/7 · simulated prices":open?"Stock session · simulated prices":"Stock market closed · prices paused";$("submitOrder").disabled=marketMode==="stocks"&&!open;}
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
   const signed = n => (n >= 0 ? "+" : "−") + money(Math.abs(n));
   const pct = n => (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
@@ -110,12 +122,12 @@
     $("totalReturn").textContent=signed(total);setTone($("totalReturn"),total);$("totalPercent").textContent=pct(total/state.startValue*100)+" since start";
   }
   function renderWatchlist(){
-    $("watchlist").innerHTML=Object.entries(assets).map(([s,a])=>{const change=(a.price-initialPrices[s])/initialPrices[s]*100;return '<button class="stock '+(s===selected?'selected':'')+'" data-symbol="'+s+'"><span><span class="stock-name">'+s+'</span><br><span class="stock-company">'+a.name+'</span></span><span class="stock-price">'+money(a.price)+'</span><span class="stock-change '+(change>=0?'positive':'negative')+'">'+pct(change)+'</span></button>';}).join("");
+    const symbols=activeSymbols();const regular=symbols.filter(s=>!assets[s].meme),memes=symbols.filter(s=>assets[s].meme);const row=s=>{const a=assets[s],change=(a.price-initialPrices[s])/initialPrices[s]*100;return '<button class="stock '+(s===selected?"selected":"") +'" data-symbol="'+s+'"><span><span class="stock-name">'+s+'</span><br><span class="stock-company">'+a.name+(a.meme?" · MEME":"") +'</span></span><span class="stock-price">'+moneyFor(a.price,s)+'</span><span class="stock-change '+(change>=0?"positive":"negative") +'">'+pct(change)+'</span></button>';};$("watchlist").innerHTML=marketMode==="crypto"?regular.map(row).join("")+'<div class="asset-group">Meme coin practice</div>'+memes.map(row).join(""):symbols.map(row).join("");
   }
   function renderPositions(){
     const rows=Object.entries(state.positions).filter(([,p])=>p.shares>0);
     $("positionCount").textContent=rows.length+" holding"+(rows.length===1?"":"s");
-    $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+money(p.avgCost)+'</td><td>'+money(price)+'</td><td>'+money(val)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
+    $("positions").innerHTML=rows.length?rows.map(([s,p])=>{const price=assets[s].price,val=price*p.shares,pl=(price-p.avgCost)*p.shares;return '<tr><td><strong>'+s+'</strong><br><span class="tiny">'+assets[s].name+'</span></td><td>'+p.shares+'</td><td>'+moneyFor(p.avgCost,s)+'</td><td>'+moneyFor(price,s)+'</td><td>'+moneyFor(val,s)+'</td><td class="'+(pl>=0?'positive':'negative')+'">'+signed(pl)+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">No positions yet. Place your first trade to get started.</td></tr>';
   }
   function renderActivity(){
     const grouped=Object.create(null);
@@ -138,7 +150,7 @@
         const shares=Number.isFinite(Number(t.shares))?Math.max(0,Number(t.shares)):0;
         const price=Number.isFinite(Number(t.price))?Math.max(0,Number(t.price)):0;
         const time=new Date(t.time).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
-        return '<div class="activity-row"><div><div class="activity-title '+(side==="BUY"?"positive":"negative")+'">'+side+' '+shares+' '+symbol+'</div><div class="activity-meta">'+time+' · '+money(price)+' per share · '+(t.orderType==="LIMIT"?"LIMIT":"MARKET")+'</div></div><strong>'+money(shares*price)+'</strong></div>';
+        return '<div class="activity-row"><div><div class="activity-title '+(side==="BUY"?"positive":"negative")+'">'+side+' '+shares+' '+symbol+'</div><div class="activity-meta">'+time+' · '+moneyFor(price,symbol)+' per unit · '+(t.orderType==="LIMIT"?"LIMIT":"MARKET")+'</div></div><strong>'+money(shares*price)+'</strong></div>';
       }).join("");
       return '<section class="activity-day"><div class="activity-day-label">'+label+'</div>'+rows+'</section>';
     }).join("");
@@ -157,14 +169,14 @@
   }
   function renderSelected(){
     const a=assets[selected],h=history[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
-    $("selectedName").textContent=a.name;$("selectedSymbol").textContent=selected;$("selectedPrice").textContent=money(a.price);
+    $("selectedName").textContent=a.name;$("selectedSymbol").textContent=selected;$("selectedPrice").textContent=moneyFor(a.price,selected);
     $("selectedChange").textContent=pct(change)+" from starting price";setTone($("selectedChange"),change);
     $("orderSymbol").textContent=selected;renderOrder();drawChart();
   }
   function renderOrder(){
-    const qty=Math.max(0,Number($("shares").value)||0);
+    const qty=Math.max(0,Number($("shares").value)||0);$("quantityLabel").textContent=marketMode==="crypto"?"Quantity (fractional coins supported)":"Quantity (whole shares)";$("shares").step=marketMode==="crypto"?"0.00000001":"1";$("shares").min=marketMode==="crypto"?"0.00000001":"1";
     const isLimit=$("orderType").value==="limit",limit=Number($("limitPrice").value);$("limitPriceField").hidden=!isLimit;
-    $("orderEstimate").textContent=money(qty*(isLimit&&Number.isFinite(limit)&&limit>0?limit:assets[selected].price));
+    $("orderEstimate").textContent=moneyFor(qty*(isLimit&&Number.isFinite(limit)&&limit>0?limit:assets[selected].price),selected);
     $("submitOrder").textContent=(side==="buy"?"Buy ":"Sell ")+selected;
     $("submitOrder").classList.toggle("sell-action",side==="sell");
     $("buyTab").classList.toggle("active",side==="buy");$("buyTab").classList.toggle("buy",side==="buy");
@@ -184,7 +196,7 @@
     for(let i=0;i<4;i++){
       const value=max-(span*i/3),yy=top+i*plotH/3;
       ctx.strokeStyle="#26352b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke();
-      ctx.fillText(money(value),left-9,yy);
+      ctx.fillText(moneyFor(value,selected),left-9,yy);
     }
     ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText(range==="1D"?"Earlier":"Start",left,h-bottom+8);
     ctx.textAlign="right";ctx.fillText("Latest",w-right,h-bottom+8);
@@ -195,14 +207,15 @@
     const grad=ctx.createLinearGradient(0,top,0,top+plotH);
     grad.addColorStop(0,up?"rgba(142,224,165,.14)":"rgba(255,133,133,.12)");grad.addColorStop(1,"rgba(10,16,12,0)");
     ctx.fillStyle=grad;ctx.fill();
-    $("chartHighLow").textContent="High "+money(max)+" · Low "+money(min);
+    $("chartHighLow").textContent="High "+moneyFor(max,selected)+" · Low "+moneyFor(min,selected);
   }
-  function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+money(o.limitPrice)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
-  function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderPendingOrders();renderSelected();}
+  function renderPendingOrders(){const orders=state.pendingOrders;$("pendingCount").textContent=orders.length+" pending";$("pendingOrders").innerHTML=orders.length?orders.map(o=>'<div class="pending-order"><div><strong>'+o.side.toUpperCase()+' '+o.shares+' '+o.symbol+'</strong><div class="activity-meta">Limit '+moneyFor(o.limitPrice,o.symbol)+' · '+new Date(o.createdAt).toLocaleString()+'</div></div><button class="cancel-order" data-cancel-order="'+o.id+'" type="button">Cancel</button></div>').join(""):'<div class="empty">No pending orders.</div>';}
+  function renderTicker(){$("tickerStrip").innerHTML=activeSymbols().map(s=>{const a=assets[s],c=(a.price-initialPrices[s])/initialPrices[s]*100;return '<span class="ticker-item"><strong>'+s+'</strong><span class="'+(c>=0?"positive":"negative") +'">'+moneyFor(a.price,s)+' '+pct(c)+'</span></span>';}).join("");}
+  function render(){renderStats();renderWatchlist();renderPositions();renderActivity();renderPendingOrders();renderSelected();renderTicker();refreshSession();}
   function trade(){
     const qty=Number($("shares").value),price=assets[selected].price,msg=$("orderMessage"),type=$("orderType").value;
-    msg.className="message";msg.textContent="";
-    if(!Number.isInteger(qty)||qty<=0){msg.textContent="Enter a whole-share quantity greater than zero.";msg.classList.add("error");return;}
+    msg.className="message";msg.textContent="";if(marketMode==="stocks"&&!stockOpen()){msg.textContent="Stock trading is closed. Regular trading hours are 9:30 AM to 4:00 PM Eastern on market days.";msg.classList.add("error");return;}
+    if(qty<=0||(marketMode==="stocks"&&!Number.isInteger(qty))||(marketMode==="crypto"&&Number(qty.toFixed(8))!==qty)){msg.textContent=marketMode==="crypto"?"Enter a crypto quantity greater than zero, up to 8 decimal places.":"Enter a whole-share quantity greater than zero.";msg.classList.add("error");return;}
     if(type==="limit"){
       const limit=Number($("limitPrice").value);
       if(!Number.isFinite(limit)||limit<=0){msg.textContent="Enter a valid limit price above zero.";msg.classList.add("error");return;}
@@ -225,7 +238,7 @@
   function processLimitOrders(){
     let changed=false;
     state.pendingOrders=state.pendingOrders.filter(order=>{
-      const price=assets[order.symbol]?.price;if(!Number.isFinite(price))return true;
+      const price=assets[order.symbol]?.price;if(!Number.isFinite(price))return true;if(assets[order.symbol].market!=="crypto"&&!stockOpen())return true;
       const fills=order.side==="buy"?price<=order.limitPrice:price>=order.limitPrice;
       if(!fills)return true;
       const total=order.shares*price,p=state.positions[order.symbol]||{shares:0,avgCost:0};
@@ -240,6 +253,8 @@
     });
     if(changed)save();
   }
+  $("stocksMode").addEventListener("click",()=>{marketMode="stocks";selected="AAPL";$("stocksMode").classList.add("active");$("cryptoMode").classList.remove("active");render();});
+  $("cryptoMode").addEventListener("click",()=>{marketMode="crypto";selected="BTC";$("cryptoMode").classList.add("active");$("stocksMode").classList.remove("active");render();});
   $("watchlist").addEventListener("click",e=>{const b=e.target.closest("[data-symbol]");if(!b)return;selected=b.dataset.symbol;render();});
   $("shares").addEventListener("input",renderOrder);
   $("orderType").addEventListener("change",renderOrder);$("limitPrice").addEventListener("input",renderOrder);
@@ -251,7 +266,7 @@
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
   $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
-  setInterval(()=>{for(const [s,a] of Object.entries(assets)){const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();},2500);
+  setInterval(()=>{const open=stockOpen();for(const [s,a] of Object.entries(assets)){if((a.market||"stocks")==="stocks"&&!open)continue;const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(a.market==="crypto"?.00000001:.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();renderTicker();refreshSession();},900);
   render();
 })();
 </script>
