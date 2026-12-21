@@ -4,10 +4,10 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
-if (!/<script\\s+src=["']\\/app\\.js["'][^>]*defer[^>]*><\\/script>/i.test(html)) {
+if (!/<script\s+src=["']\/app\.js["'][^>]*defer[^>]*><\/script>/i.test(html)) {
   throw new Error("The simulator must load its application code from /app.js with defer.");
 }
-if (/<script\\b(?![^>]*\\bsrc=)[^>]*>[\\s\\S]*?\\S[\\s\\S]*?<\\/script>/i.test(html)) {
+if (/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i.test(html)) {
   throw new Error("Unexpected inline JavaScript. Keep application code in app.js.");
 }
 new vm.Script(app, { filename: "app.js" });
