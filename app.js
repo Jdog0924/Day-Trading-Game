@@ -26,8 +26,41 @@
   let selected = "AAPL", side = "buy", range = "1D";
   let history = Object.fromEntries(Object.keys(assets).map(s=>[s,Array.from({length:48},(_,i)=>initialPrices[s]*(1+Math.sin(i/5)*.003+(Math.random()-.5)*.002))]));
   function loadState(){
-    try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Number.isFinite(saved.cash) && saved.positions && Array.isArray(saved.trades)){saved.pendingOrders=Array.isArray(saved.pendingOrders)?saved.pendingOrders:[];return saved;} } catch(e){}
-    return {cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};
+    const fresh=()=>({cash:STARTING_CASH,positions:Object.create(null),trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH});
+    const finitePositive=value=>Number.isFinite(value)&&value>0&&value<=1e12;
+    try {
+      const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if(!saved||typeof saved!=="object"||Array.isArray(saved)||!Number.isFinite(saved.cash)||saved.cash<0||saved.cash>1e15||!saved.positions||typeof saved.positions!=="object"||Array.isArray(saved.positions)||!Array.isArray(saved.trades))return fresh();
+      const clean=fresh();
+      clean.cash=saved.cash;
+      for(const [symbol,position] of Object.entries(saved.positions)){
+        if(!Object.hasOwn(assets,symbol)||!position||typeof position!=="object")continue;
+        const shares=Number(position.shares),avgCost=Number(position.avgCost);
+        if(finitePositive(shares)&&finitePositive(avgCost))clean.positions[symbol]={shares,avgCost};
+      }
+      clean.trades=saved.trades.slice(0,500).flatMap(trade=>{
+        if(!trade||typeof trade!=="object"||!Object.hasOwn(assets,trade.symbol))return [];
+        const side=String(trade.side||"").toUpperCase(),shares=Number(trade.shares),price=Number(trade.price),time=new Date(trade.time);
+        if(!["BUY","SELL"].includes(side)||!finitePositive(shares)||!finitePositive(price)||!Number.isFinite(time.getTime()))return [];
+        return [{symbol:trade.symbol,side,shares,price,time:time.toISOString(),orderType:trade.orderType==="LIMIT"?"LIMIT":"MARKET"}];
+      });
+      let reservedBuy=0;
+      const reservedSell=Object.create(null);
+      clean.pendingOrders=(Array.isArray(saved.pendingOrders)?saved.pendingOrders:[]).slice(0,100).flatMap(order=>{
+        if(!order||typeof order!=="object"||!Object.hasOwn(assets,order.symbol))return [];
+        const side=String(order.side||"").toLowerCase(),shares=Number(order.shares),limitPrice=Number(order.limitPrice),createdAt=new Date(order.createdAt);
+        if(!["buy","sell"].includes(side)||!finitePositive(shares)||!finitePositive(limitPrice)||!Number.isFinite(createdAt.getTime()))return [];
+        if(side==="buy"&&reservedBuy+shares*limitPrice>clean.cash)return [];
+        if(side==="sell"&&(reservedSell[order.symbol]||0)+shares>(clean.positions[order.symbol]?.shares||0))return [];
+        if(side==="buy")reservedBuy+=shares*limitPrice;
+        else reservedSell[order.symbol]=(reservedSell[order.symbol]||0)+shares;
+        const id=typeof order.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(order.id)?order.id:String(Date.now())+"-"+clean.pendingOrders.length;
+        return [{id,symbol:order.symbol,side,shares,limitPrice,createdAt:createdAt.toISOString()}];
+      });
+      clean.startValue=finitePositive(saved.startValue)?saved.startValue:STARTING_CASH;
+      clean.dayStartValue=finitePositive(saved.dayStartValue)?saved.dayStartValue:STARTING_CASH;
+      return clean;
+    } catch(e) { return fresh(); }
   }
   function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){$("orderMessage").textContent="Could not save locally. Check browser storage settings.";}}
   function reservedCash(){return state.pendingOrders.filter(o=>o.side==="buy").reduce((sum,o)=>sum+o.shares*o.limitPrice,0);}
