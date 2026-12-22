@@ -77,7 +77,8 @@ try {
     }));
   });
   await recoveryPage.goto("http://127.0.0.1:"+address.port,{waitUntil:"networkidle"});
-  assert.match(await recoveryPage.locator("#buyingPower").textContent(),/25,000/,"Valid saved cash should survive recovery.");
+  assert.match(await recoveryPage.locator("#accountCash").textContent(),/25,000/,"Valid saved cash should survive recovery.");
+  assert.match(await recoveryPage.locator("#buyingPower").textContent(),/24,200/,"A valid $800 pending buy order should reserve buying power without changing cash.");
   assert.match(await recoveryPage.locator("#positions").textContent(),/BTC/,"A valid saved position should survive recovery.");
   assert.doesNotMatch(await recoveryPage.locator("#positions").textContent(),/UNKNOWN|AAPL/,"Unknown symbols and malformed positions must be discarded.");
   assert.doesNotMatch(await recoveryPage.locator("#activity").textContent(),/<img|onerror/i,"Untrusted trade symbols must not reach rendered activity.");
