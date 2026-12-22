@@ -71,14 +71,14 @@ try {
         {symbol:"<img src=x onerror=alert(1)>",side:"BUY",shares:1,price:1,time:"2026-12-21T12:00:00.000Z"}
       ],
       pendingOrders:[
-        {id:"safe-order",symbol:"BTC",side:"buy",shares:0.01,limitPrice:80000,createdAt:"2026-12-21T12:00:00.000Z"},
+        {id:"safe-order",symbol:"BTC",side:"buy",shares:0.01,limitPrice:10000,createdAt:"2026-12-21T12:00:00.000Z"},
         {id:"bad-order",symbol:"UNKNOWN",side:"buy",shares:1,limitPrice:1,createdAt:"2026-12-21T12:00:00.000Z"}
       ]
     }));
   });
   await recoveryPage.goto("http://127.0.0.1:"+address.port,{waitUntil:"networkidle"});
   assert.match(await recoveryPage.locator("#accountCash").textContent(),/25,000/,"Valid saved cash should survive recovery.");
-  assert.match(await recoveryPage.locator("#buyingPower").textContent(),/24,200/,"A valid $800 pending buy order should reserve buying power without changing cash.");
+  assert.match(await recoveryPage.locator("#buyingPower").textContent(),/24,900/,"A valid $100 pending buy order should reserve buying power without changing cash.");
   assert.match(await recoveryPage.locator("#positions").textContent(),/BTC/,"A valid saved position should survive recovery.");
   assert.doesNotMatch(await recoveryPage.locator("#positions").textContent(),/UNKNOWN|AAPL/,"Unknown symbols and malformed positions must be discarded.");
   assert.doesNotMatch(await recoveryPage.locator("#activity").textContent(),/<img|onerror/i,"Untrusted trade symbols must not reach rendered activity.");
