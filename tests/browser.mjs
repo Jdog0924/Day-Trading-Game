@@ -57,6 +57,16 @@ try {
   await page.locator("#cryptoMode").click();
   await page.locator("#watchlist [data-symbol=\"BONK\"]").waitFor();
 
+  const btcPrice = await page.locator('#watchlist [data-symbol="BTC"] .stock-price').textContent();
+  await page.evaluate(() => Object.defineProperty(document, "hidden", { configurable: true, value: true }));
+  await page.waitForTimeout(1100);
+  assert.equal(await page.locator('#watchlist [data-symbol="BTC"] .stock-price').textContent(), btcPrice,
+    "The simulated market must pause while the page is hidden.");
+  await page.evaluate(() => Object.defineProperty(document, "hidden", { configurable: true, value: false }));
+  await page.waitForTimeout(1100);
+  assert.notEqual(await page.locator('#watchlist [data-symbol="BTC"] .stock-price').textContent(), btcPrice,
+    "The simulated market must resume after the page becomes visible.");
+
   assert.deepEqual(pageErrors, [], "The page must not throw runtime errors during interaction.");
 
   const recoveryPage=await browser.newPage();
