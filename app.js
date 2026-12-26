@@ -221,6 +221,6 @@
   document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
   $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
-  setInterval(()=>{const open=stockOpen();for(const [s,a] of Object.entries(assets)){if((a.market||"stocks")==="stocks"&&!open)continue;const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(a.market==="crypto"?.00000001:.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();renderTicker();refreshSession();},900);
+  setInterval(()=>{if(document.hidden)return;const open=stockOpen();for(const [s,a] of Object.entries(assets)){if((a.market||"stocks")==="stocks"&&!open)continue;const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(a.market==="crypto"?.00000001:.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();renderTicker();refreshSession();},900);
   render();
 })();
