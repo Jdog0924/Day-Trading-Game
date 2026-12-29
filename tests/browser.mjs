@@ -54,6 +54,22 @@ try {
   await page.locator("#watchlist [data-symbol=\"PEPE\"]").waitFor();
   await page.locator("#stocksMode").click();
   await page.locator('#watchlist [data-symbol="AAPL"]').waitFor();
+  await page.locator("#watchlistSearch").fill("microsoft");
+  assert.equal(await page.locator("#watchlist [data-symbol]").count(),1,"Watchlist search should filter by company name.");
+  assert.equal(await page.locator("#watchlist [data-symbol]").getAttribute("data-symbol"),"MSFT");
+  await page.locator("#watchlistSearch").fill("not-a-real-asset");
+  assert.match(await page.locator("#watchlist").textContent(),/No assets match/,"An empty search should explain that no assets match.");
+  await page.locator("#watchlistSearch").fill("");
+  await page.locator('#watchlist [data-symbol="AAPL"]').click();
+  await page.locator("#alertPrice").fill("0.01");
+  await page.locator("#addPriceAlert").click();
+  await page.waitForFunction(()=>document.querySelector("#priceAlerts")?.textContent.includes("AAPL"));
+  await page.waitForFunction(()=>document.querySelector("#priceAlerts")?.textContent.includes("Triggered"),{timeout:3000});
+  assert.equal(await page.locator("#priceAlerts [data-remove-alert]").count(),1,"A triggered alert should remain visible until removed.");
+  await page.reload({waitUntil:"networkidle"});
+  assert.equal(await page.locator("#priceAlerts [data-remove-alert]").count(),1,"Price alerts should persist after reload.");
+  await page.locator("#priceAlerts [data-remove-alert]").click();
+  assert.match(await page.locator("#priceAlerts").textContent(),/No price alerts yet/,"Removing an alert should update the saved list.");
   await page.locator("#cryptoMode").click();
   await page.locator("#watchlist [data-symbol=\"BONK\"]").waitFor();
 
@@ -97,7 +113,7 @@ try {
   assert.deepEqual(recoveryErrors,[],"Recovering malformed saved state must not throw runtime errors.");
   await recoveryPage.close();
 
-  console.log("Day Trading checks passed: market switching, fractional crypto trades, meme coins, and safe recovery from malformed saved accounts.");
+  console.log("Day Trading checks passed: market switching, fractional crypto trades, meme coins, watchlist search, persistent price alerts, and safe recovery from malformed saved accounts.");
 } finally {
   await browser.close();
   await new Promise((resolveClose) => server.close(resolveClose));
