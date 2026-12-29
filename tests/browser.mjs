@@ -64,7 +64,7 @@ try {
   await page.locator("#alertPrice").fill("0.01");
   await page.locator("#addPriceAlert").click();
   await page.waitForFunction(()=>document.querySelector("#priceAlerts")?.textContent.includes("AAPL"));
-  await page.waitForFunction(()=>document.querySelector("#priceAlerts")?.textContent.includes("Triggered"),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector("#priceAlerts")?.textContent.includes("Triggered"),null,{timeout:3000});
   assert.equal(await page.locator("#priceAlerts [data-remove-alert]").count(),1,"A triggered alert should remain visible until removed.");
   await page.reload({waitUntil:"networkidle"});
   assert.equal(await page.locator("#priceAlerts [data-remove-alert]").count(),1,"Price alerts should persist after reload.");
