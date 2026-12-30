@@ -26,13 +26,95 @@
 .alert-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}.alert-form .field{min-width:0}.alert-form input,.alert-form select{width:100%;background:#0c130e;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text)}.alert-form button{grid-column:1/-1}.alert-list{display:grid;gap:2px}.alert-note{font-size:11px;color:var(--muted);margin-top:8px}.market-switch{display:flex;gap:8px;align-items:center;margin:0 0 14px}.market-switch button{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 16px;border-radius:8px}.market-switch button.active{background:var(--panel2);color:var(--text);border-color:#638d6c}.market-switch span{margin-left:auto;color:var(--muted);font-size:11px}.ticker-strip{display:flex;gap:16px;overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:15px;font-size:11px}.ticker-item{display:flex;gap:6px}.asset-group{font-size:10px;color:var(--muted);text-transform:uppercase;padding:9px 8px 3px}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.side-col{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.primary-stat{grid-column:1/-1}}
     @media(max-width:580px){.shell{padding:18px 14px 32px}header{margin-bottom:22px}.side-col{grid-template-columns:1fr}.stat{padding:14px}.stat-value{font-size:21px}.panel{padding:14px}.chart-top{display:block}.range{margin-top:12px}canvas{height:185px}}
+
+    /* Trading-terminal layout */
+    body{background:#080d12;color:#e7edf4;font-variant-numeric:tabular-nums}
+    :root{--bg:#080d12;--panel:#0e151e;--panel2:#151f2b;--line:#233142;--muted:#8291a3;--text:#e7edf4;--green:#36d69a;--red:#ff667a;--accent:#36d69a}
+    .shell{max-width:1600px;padding:15px 22px 28px}
+    header{margin-bottom:12px}
+    .mark{background:#13251f;border-color:#245743;border-radius:8px}
+    .brand-name{letter-spacing:.1em;font-size:13px}
+    .brand-sub{letter-spacing:.16em}
+    .sim-tag{border-radius:5px;background:#171f2a;border-color:#354456;color:#a8b6c7;font-weight:700}
+    .market-switch{margin-bottom:9px}
+    .market-switch button{border-radius:5px;padding:7px 14px;background:#0e151e}
+    .market-switch button.active{background:#172b26;border-color:#287456;color:#62e0ad}
+    .market-switch span{font-variant-numeric:tabular-nums}
+    .ticker-strip{border-radius:5px;background:#0e151e;border-color:#233142;margin-bottom:10px;padding:8px 11px}
+    .stats{gap:8px;margin-bottom:10px;grid-template-columns:1.35fr repeat(3,minmax(0,1fr))}
+    .panel,.stat{border-radius:7px;background:#0e151e;border-color:#233142}
+    .stat{padding:10px 13px}
+    .stat.primary-stat{background:#101d1a;border-color:#244638;padding:12px 15px}
+    .stat-label,.field label{font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+    .stat-value{font-size:19px;margin-top:2px}
+    .primary-stat .stat-value{font-size:29px}
+    .layout{grid-template-columns:minmax(0,1.7fr) minmax(350px,.9fr);gap:10px}
+    .main-col,.side-col{gap:10px}
+    .panel{padding:13px}
+    .panel-head{margin-bottom:10px}
+    .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:#aebccc}
+    .chart-top{align-items:center}
+    .quote-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;padding:9px 11px;background:#0a1119;border:1px solid #233142;border-radius:5px}
+    .quote-meta div{display:grid;gap:2px}.quote-meta span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#8291a3}.quote-meta strong{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+    @media(max-width:580px){.quote-meta{margin-top:9px;padding:8px}.quote-meta strong{font-size:11px}}
+    .selected-name{font-size:16px}
+    .selected-price{font-size:30px;letter-spacing:-.045em}
+    .range button{border-radius:4px}
+    .range button.active{background:#1a2938;border-color:#34475b}
+    canvas{height:clamp(190px,26vh,270px);margin-top:8px}
+    .chart-foot{padding-top:7px;margin-top:5px}
+    .stock{padding:7px 8px;border-radius:5px}
+    .stock:hover,.stock.selected{background:#172432}
+    .stock-name{font-size:12px}
+    .stock-company{font-size:10px}
+    .stock-price{font-size:12px}
+    .field input,.order-type-row select,.order-type-row input,.alert-form input,.alert-form select{background:#090f16;border-color:#2b3a4c;border-radius:5px;padding:8px}
+    .trade-toggle{background:#090f16;border-color:#2b3a4c;border-radius:5px;margin-bottom:9px}
+    .trade-toggle button{padding:7px;border-radius:4px}
+    .trade-toggle button.active.buy{background:#15392e;color:#5be0aa}
+    .trade-toggle button.active.sell{background:#3a2028;color:#ff8493}
+    .primary{border-radius:5px;background:#36d69a;color:#06150f;padding:10px}
+    .primary.sell-action{background:#ff667a;color:#21070d}
+    .estimate{padding:7px 0}
+    .reset,.cancel-order{border-radius:4px}
+    .side-col>section:nth-child(1){order:2}
+    .side-col>section:nth-child(2){order:1}
+    .side-col>section:nth-child(1) .watchlist{max-height:245px;overflow:auto}
+    .side-col>section:nth-child(3),.side-col>section:nth-child(4),.side-col>section:nth-child(5){display:block}
+    .main-col>section:nth-child(2),.main-col>section:nth-child(3){margin-top:0}
+    .disclaimer{margin-top:10px;border-radius:5px;padding:8px 11px}
+    footer{margin-top:10px}
+    @media(min-width:901px){
+      .layout{align-items:start}
+      .side-col{position:sticky;top:10px}
+      .side-col>section:nth-child(2){order:0}
+      .side-col>section:nth-child(1){order:1}
+    }
+    @media(max-width:900px){
+      .shell{padding:14px}
+      .layout{grid-template-columns:1fr}
+      .side-col{position:static;grid-template-columns:1fr 1fr}
+      .side-col>section:nth-child(3),.side-col>section:nth-child(4){display:block}
+      .side-col>section:nth-child(5){display:block}
+      .side-col>section:nth-child(1){order:0}
+      .side-col>section:nth-child(2){order:0}
+    }
+    @media(max-width:580px){
+      .shell{padding:12px 10px 24px}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .stats .primary-stat{grid-column:1/-1}
+      .side-col{grid-template-columns:1fr}
+      .selected-price{font-size:26px}
+      canvas{height:190px}
+    }
+
   </style>
 </head>
 <body>
 <div class="shell">
   <header>
     <div class="brand"><div class="mark">S</div><div><div class="brand-name">SUTTON MARKETS</div><div class="brand-sub">Practice the market</div></div></div>
-    <div class="sim-tag">● Simulation mode</div>
+    <div class="sim-tag">PAPER TRADING <span aria-hidden="true">·</span> SIMULATED DATA</div>
   </header>
   <div class="market-switch" role="group" aria-label="Market mode"><button id="stocksMode" class="active" type="button">Stocks</button><button id="cryptoMode" type="button">Crypto</button><span id="sessionState">Checking market hours...</span></div><div class="ticker-strip" id="tickerStrip"></div>
   <section class="stats">
@@ -44,8 +126,9 @@
   <div class="layout">
     <main class="main-col">
       <section class="panel">
-        <div class="panel-head"><h2>Market overview</h2><span class="tiny" id="marketStatus">Simulated prices · updating</span></div>
+        <div class="panel-head"><h2>Market overview</h2><span class="tiny" id="marketStatus">SIMULATED FEED · NO LIVE QUOTES</span></div>
         <div class="chart-top"><div><div><span class="selected-name" id="selectedName">Apple</span><span class="selected-symbol" id="selectedSymbol">AAPL</span></div><div class="selected-price" id="selectedPrice">$0.00</div><div class="change" id="selectedChange">+0.00 (0.00%)</div></div><div class="range"><button class="active" data-range="1D">1D</button><button data-range="1W">1W</button><button data-range="1M">1M</button></div></div>
+        <div class="quote-meta" aria-label="Illustrative simulated quote details"><div><span>Indicative bid</span><strong id="quoteBid">--</strong></div><div><span>Indicative ask</span><strong id="quoteAsk">--</strong></div><div><span>Spread</span><strong id="quoteSpread">--</strong></div></div>
         <canvas id="priceChart" aria-label="Simulated price chart"></canvas>
         <div class="chart-foot"><span>Illustrative price history</span><span id="chartHighLow">High -- · Low --</span></div>
       </section>

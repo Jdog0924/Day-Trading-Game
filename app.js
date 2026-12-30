@@ -134,9 +134,16 @@
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function renderSelected(){
-    const a=assets[selected],h=history[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
+    const a=assets[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
+    const crypto=a.market==="crypto";
+    const spread=Math.max(crypto?0.00000001:0.01,a.price*(crypto?0.0004:0.0002));
+    const precision=crypto?(a.price<0.0001?8:a.price<0.01?6:a.price<1?4:2):2;
+    const bid=Math.max(0,a.price-spread/2),ask=a.price+spread/2;
     $("selectedName").textContent=a.name;$("selectedSymbol").textContent=selected;$("selectedPrice").textContent=moneyFor(a.price,selected);
-    $("selectedChange").textContent=pct(change)+" from starting price";setTone($("selectedChange"),change);
+    $("selectedChange").textContent=pct(change)+" from simulation start";setTone($("selectedChange"),change);
+    $("quoteBid").textContent="$"+bid.toFixed(precision);
+    $("quoteAsk").textContent="$"+ask.toFixed(precision);
+    $("quoteSpread").textContent="$"+spread.toFixed(precision);
     $("orderSymbol").textContent=selected;renderOrder();drawChart();
   }
   function renderOrder(){
