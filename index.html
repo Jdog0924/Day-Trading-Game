@@ -54,6 +54,9 @@
     .panel-head{margin-bottom:10px}
     .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:#aebccc}
     .chart-top{align-items:center}
+    .quote-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;padding:9px 11px;background:#0a1119;border:1px solid #233142;border-radius:5px}
+    .quote-meta div{display:grid;gap:2px}.quote-meta span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#8291a3}.quote-meta strong{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+    @media(max-width:580px){.quote-meta{margin-top:9px;padding:8px}.quote-meta strong{font-size:11px}}
     .selected-name{font-size:16px}
     .selected-price{font-size:30px;letter-spacing:-.045em}
     .range button{border-radius:4px}
@@ -125,6 +128,7 @@
       <section class="panel">
         <div class="panel-head"><h2>Market overview</h2><span class="tiny" id="marketStatus">SIMULATED FEED · NO LIVE QUOTES</span></div>
         <div class="chart-top"><div><div><span class="selected-name" id="selectedName">Apple</span><span class="selected-symbol" id="selectedSymbol">AAPL</span></div><div class="selected-price" id="selectedPrice">$0.00</div><div class="change" id="selectedChange">+0.00 (0.00%)</div></div><div class="range"><button class="active" data-range="1D">1D</button><button data-range="1W">1W</button><button data-range="1M">1M</button></div></div>
+        <div class="quote-meta" aria-label="Illustrative simulated quote details"><div><span>Indicative bid</span><strong id="quoteBid">--</strong></div><div><span>Indicative ask</span><strong id="quoteAsk">--</strong></div><div><span>Spread</span><strong id="quoteSpread">--</strong></div></div>
         <canvas id="priceChart" aria-label="Simulated price chart"></canvas>
         <div class="chart-foot"><span>Illustrative price history</span><span id="chartHighLow">High -- · Low --</span></div>
       </section>
