@@ -147,9 +147,10 @@
     $("submitOrder").classList.toggle("sell-action",side==="sell");
     $("buyTab").classList.toggle("active",side==="buy");$("buyTab").classList.toggle("buy",side==="buy");
     $("sellTab").classList.toggle("active",side==="sell");$("sellTab").classList.toggle("sell",side==="sell");
+    $("buyTab").setAttribute("aria-pressed",String(side==="buy"));$("sellTab").setAttribute("aria-pressed",String(side==="sell"));
   }
   function drawChart(){
-    const canvas=$("priceChart"),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    const canvas=$("priceChart"),rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
     if(!rect.width)return;
     canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
     const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -248,8 +249,8 @@
     });
     if(changed)save();
   }
-  $("stocksMode").addEventListener("click",()=>{marketMode="stocks";selected="AAPL";$("stocksMode").classList.add("active");$("cryptoMode").classList.remove("active");render();});
-  $("cryptoMode").addEventListener("click",()=>{marketMode="crypto";selected="BTC";$("cryptoMode").classList.add("active");$("stocksMode").classList.remove("active");render();});
+  $("stocksMode").addEventListener("click",()=>{marketMode="stocks";selected="AAPL";$("stocksMode").classList.add("active");$("cryptoMode").classList.remove("active");$("stocksMode").setAttribute("aria-pressed","true");$("cryptoMode").setAttribute("aria-pressed","false");render();});
+  $("cryptoMode").addEventListener("click",()=>{marketMode="crypto";selected="BTC";$("cryptoMode").classList.add("active");$("stocksMode").classList.remove("active");$("stocksMode").setAttribute("aria-pressed","false");$("cryptoMode").setAttribute("aria-pressed","true");render();});
   $("watchlistSearch").addEventListener("input",renderWatchlist);
   $("watchlist").addEventListener("click",e=>{const b=e.target.closest("[data-symbol]");if(!b)return;selected=b.dataset.symbol;render();});
   $("addPriceAlert").addEventListener("click",addPriceAlert);
@@ -261,7 +262,7 @@
   $("sellTab").addEventListener("click",()=>{side="sell";renderOrder();});
   $("submitOrder").addEventListener("click",trade);
   $("exportTrades").addEventListener("click",exportTrades);
-  document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===b));drawChart();}));
+  document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{range=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b))});drawChart();}));
   $("resetAccount").addEventListener("click",()=>{if(!confirm("Reset your virtual account to $100,000 and erase all trade history?"))return;state={cash:STARTING_CASH,positions:{},trades:[],pendingOrders:[],startValue:STARTING_CASH,dayStartValue:STARTING_CASH};save();render();$("orderMessage").textContent="Virtual account reset.";});
   window.addEventListener("resize",drawChart);
   setInterval(()=>{if(document.hidden)return;const open=stockOpen();for(const [s,a] of Object.entries(assets)){if((a.market||"stocks")==="stocks"&&!open)continue;const move=(Math.random()-.495)*a.vol*2;a.price=Math.max(a.market==="crypto"?.00000001:.5,a.price*(1+move));history[s].push(a.price);if(history[s].length>100)history[s].shift();}processLimitOrders();processPriceAlerts();renderStats();renderWatchlist();renderPositions();renderPendingOrders();renderSelected();renderTicker();refreshSession();},900);
