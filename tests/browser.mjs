@@ -36,10 +36,27 @@ const page = await browser.newPage();
 const pageErrors = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 
+async function assertIndicativeQuote(asset, precision) {
+  const quote = await page.evaluate(() => ({
+    asset: document.querySelector("#selectedSymbol").textContent,
+    values: ["quoteBid", "quoteAsk", "quoteSpread"].map(id => document.getElementById(id).textContent)
+  }));
+  assert.equal(quote.asset, asset);
+  const pattern = new RegExp("^\\$\\d+\\.\\d{" + precision + "}$");
+  for (const value of quote.values) assert.match(value, pattern, "Quote should use the asset's display precision.");
+  const [bid, ask, spread] = quote.values.map(value => BigInt(value.slice(1).replace(".", "")));
+  assert.ok(bid >= 0n && ask > bid, "Indicative ask must exceed the non-negative bid.");
+  assert.equal(ask - bid, spread, "Displayed spread must equal displayed ask minus bid.");
+}
+
 try {
   await page.goto("http://127.0.0.1:" + address.port, { waitUntil: "networkidle" });
+  await assertIndicativeQuote("AAPL", 2);
   await page.locator("#cryptoMode").click();
+  await page.locator('#watchlist [data-symbol="SHIB"]').click();
+  await assertIndicativeQuote("SHIB", 8);
   await page.locator('#watchlist [data-symbol="BTC"]').click();
+  await assertIndicativeQuote("BTC", 2);
   await page.locator("#shares").fill("0.01");
   await page.locator("#submitOrder").click();
   await page.waitForFunction(() => document.querySelector("#orderMessage")?.textContent.includes("Market buy filled in simulation."));
@@ -113,7 +130,7 @@ try {
   assert.deepEqual(recoveryErrors,[],"Recovering malformed saved state must not throw runtime errors.");
   await recoveryPage.close();
 
-  console.log("Day Trading checks passed: market switching, fractional crypto trades, meme coins, watchlist search, persistent price alerts, and safe recovery from malformed saved accounts.");
+  console.log("Day Trading checks passed: indicative quotes, market switching, fractional crypto trades, meme coins, watchlist search, persistent price alerts, and safe recovery from malformed saved accounts.");
 } finally {
   await browser.close();
   await new Promise((resolveClose) => server.close(resolveClose));

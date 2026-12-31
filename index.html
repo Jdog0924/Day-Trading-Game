@@ -56,6 +56,8 @@
     @media(max-width:400px){.market-switch span{width:100%;margin-left:0}.chart-foot{flex-wrap:wrap;gap:6px}.sim-tag{white-space:normal}.stat-value{font-size:18px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
+    .quote-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+    .quote-meta div{display:grid;gap:2px;min-width:0}.quote-meta dt{font-size:10px;color:var(--muted)}.quote-meta dd{margin:0;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -76,6 +78,7 @@
       <section class="panel">
         <div class="panel-head"><h2>Market overview</h2><span class="tiny" id="marketStatus">Simulated prices · updating</span></div>
         <div class="chart-top"><div><div><span class="selected-name" id="selectedName">Apple</span><span class="selected-symbol" id="selectedSymbol">AAPL</span></div><div class="selected-price" id="selectedPrice">$0.00</div><div class="change" id="selectedChange">+0.00 (0.00%)</div></div><div class="range"><button class="active" data-range="1D" aria-pressed="true">1D</button><button data-range="1W" aria-pressed="false">1W</button><button data-range="1M" aria-pressed="false">1M</button></div></div>
+        <dl class="quote-meta" aria-label="Illustrative quotes; not execution prices"><div><dt>Indicative bid</dt><dd id="quoteBid">--</dd></div><div><dt>Indicative ask</dt><dd id="quoteAsk">--</dd></div><div><dt>Spread</dt><dd id="quoteSpread">--</dd></div></dl>
         <canvas role="img" id="priceChart" aria-label="Simulated price chart"></canvas>
         <div class="chart-foot"><span>Illustrative price history</span><span id="chartHighLow">High -- · Low --</span></div>
       </section>
