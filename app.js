@@ -133,10 +133,21 @@
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  function indicativeQuote(price, crypto){
+    const decimals=crypto?(price<.0001?8:price<.01?6:price<1?4:2):2;
+    const scale=10**decimals, mid=price*scale;
+    const halfSpread=Math.max(0.5,mid*(crypto?.0004:.0002)/2);
+    const bid=Math.max(0,Math.floor(mid-halfSpread));
+    const ask=Math.max(bid+1,Math.ceil(mid+halfSpread));
+    const format=ticks=>"$"+(ticks/scale).toFixed(decimals);
+    return {bid:format(bid),ask:format(ask),spread:format(ask-bid)};
+  }
   function renderSelected(){
-    const a=assets[selected],h=history[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
+    const a=assets[selected],change=(a.price-initialPrices[selected])/initialPrices[selected]*100;
+    const quote=indicativeQuote(a.price,a.market==="crypto");
     $("selectedName").textContent=a.name;$("selectedSymbol").textContent=selected;$("selectedPrice").textContent=moneyFor(a.price,selected);
-    $("selectedChange").textContent=pct(change)+" from starting price";setTone($("selectedChange"),change);
+    $("selectedChange").textContent=pct(change)+" from simulation start";setTone($("selectedChange"),change);
+    $("quoteBid").textContent=quote.bid;$("quoteAsk").textContent=quote.ask;$("quoteSpread").textContent=quote.spread;
     $("orderSymbol").textContent=selected;renderOrder();drawChart();
   }
   function renderOrder(){
