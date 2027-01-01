@@ -124,7 +124,7 @@
   }
   function exportTrades(){
     const headers=["Date","Time","Symbol","Side","Shares","Price","Total","Order Type"];
-    const rows=state.trades.map(t=>[new Date(t.time).toLocaleDateString("en-US"),new Date(t.time).toLocaleTimeString("en-US"),t.symbol,t.side,t.shares,Number(t.price).toFixed(2),(Number(t.shares)*Number(t.price)).toFixed(2),t.orderType||"MARKET"]);
+    const rows=state.trades.map(t=>[new Date(t.time).toLocaleDateString("en-US"),new Date(t.time).toLocaleTimeString("en-US"),t.symbol,t.side,t.shares,String(Number(t.price)),String(Number(t.shares)*Number(t.price)),t.orderType||"MARKET"]);
     const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
     const csv=[headers,...rows].map(row=>row.map(quote).join(",")).join("\r\n");
     const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
