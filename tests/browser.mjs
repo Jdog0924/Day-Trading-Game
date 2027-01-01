@@ -111,6 +111,7 @@ try {
       positions:{BTC:{shares:0.5,avgCost:50000},UNKNOWN:{shares:10,avgCost:1},AAPL:{shares:"not-a-number",avgCost:200}},
       trades:[
         {symbol:"BTC",side:"BUY",shares:0.5,price:50000,time:"2026-12-21T12:00:00.000Z",orderType:"MARKET"},
+        {symbol:"SHIB",side:"BUY",shares:0.25,price:0.0000084,time:"2026-12-21T12:00:00.000Z",orderType:"MARKET"},
         {symbol:"<img src=x onerror=alert(1)>",side:"BUY",shares:1,price:1,time:"2026-12-21T12:00:00.000Z"}
       ],
       pendingOrders:[
@@ -128,9 +129,18 @@ try {
   assert.equal(await recoveryPage.locator("#positions img, #activity img").count(),0,"Saved state must not inject HTML elements.");
   assert.equal(await recoveryPage.locator("#pendingOrders [data-cancel-order]").count(),1,"Only valid, affordable pending orders should be restored.");
   assert.deepEqual(recoveryErrors,[],"Recovering malformed saved state must not throw runtime errors.");
+  const downloadPromise = recoveryPage.waitForEvent("download");
+  await recoveryPage.locator("#exportTrades").click();
+  const download = await downloadPromise;
+  const csv = await readFile(await download.path(), "utf8");
+  const tinyTrade = csv.split("\r\n").find(row=>row.includes('"SHIB"'));
+  assert.ok(tinyTrade, "The exported trade must include SHIB.");
+  const parts = tinyTrade.split(",").map(value=>value.replace(/^"|"$/g,""));
+  assert.equal(Number(parts[5]), 0.0000084, "CSV must preserve sub-cent unit prices.");
+  assert.equal(Number(parts[6]), 0.25 * 0.0000084, "CSV must preserve sub-cent trade totals.");
   await recoveryPage.close();
 
-  console.log("Day Trading checks passed: indicative quotes, market switching, fractional crypto trades, meme coins, watchlist search, persistent price alerts, and safe recovery from malformed saved accounts.");
+  console.log("Day Trading checks passed: indicative quotes, market switching, fractional crypto trades, meme coins, watchlist search, persistent price alerts, and safe recovery from malformed saved accounts, and exact sub-cent CSV export.");
 } finally {
   await browser.close();
   await new Promise((resolveClose) => server.close(resolveClose));
